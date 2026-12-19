@@ -185,7 +185,71 @@
       main.wrap { max-width: 100%; padding: 0; }
       .card { box-shadow: none; }
     }
-  </style>
+
+    [hidden]{display:none!important}
+    :root{--signal:#633bd3;--key:#5536c5;--onkey:white;--ring:#502bb1}
+    :focus-visible{outline:3px solid var(--ring)!important;outline-offset:3px}
+    :is(button,input,textarea,select){max-width:100%;min-width:0}
+    button{touch-action:manipulation;justify-content:center;overflow-wrap:anywhere;transition:background-color .14s,transform .15s}
+    button:active:not(:disabled){transform:scale(.97);filter:brightness(.91);transition:none}
+    button:disabled{cursor:default}
+    dialog{max-width:calc(100vw - 20px)!important;max-height:88dvh;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--surface)}
+    :is(.card,.stack,.brand,header>*,nav,.row>*,.api-grid>*,.doc-grid>*,.builder-grid>*,.slide-grid>*,.poll-grid>*,main,section,aside){min-width:0;overflow-wrap:anywhere}
+    .card,nav,.brand,canvas,audio,video{max-width:100%}
+    nav.tabs,nav.view-tabs{flex-wrap:wrap;max-width:100%}
+    nav button[aria-selected=true]{font-weight:700}
+    .stage-title{color:var(--key)!important}
+    .brand h1{letter-spacing:-.02em}
+    .field-item,.field-row,.cal-nav,.top-actions,.toolbar{flex-wrap:wrap}
+    @media screen and (max-width:980px){
+      header.topbar,body>header{position:relative!important;top:auto;padding:10px 12px}
+      main.wrap,body>main{padding:12px}
+      .card{padding:14px}
+      .doc-grid,.slide-grid,.api-grid,.builder-grid,.poll-grid{grid-template-columns:minmax(0,1fr)}
+      .row>*{min-width:min(100%,165px)!important}
+      .brand{flex-wrap:wrap}
+      nav.tabs,nav.view-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));width:100%}
+      nav.tabs button,nav.view-tabs button{white-space:normal;padding:6px;line-height:1.25}
+      #workbookTitle{width:min(100%,15rem)!important}
+      .card:has(table),.card:has(canvas),.card:has(.month-grid){overflow-x:auto}
+      .scale-row{grid-template-columns:repeat(5,minmax(0,1fr))}
+      .slide-form{grid-template-columns:minmax(0,1fr)}
+    }
+    @media (pointer:coarse),(max-width:600px){
+      button,select,input:not([type=checkbox],[type=radio],[type=hidden]){min-height:44px}
+      button{min-width:min(44px,100%)}
+      input,select,textarea{font-size:1rem}
+    }
+    @media screen and (prefers-color-scheme:dark){
+      :root{color-scheme:dark;--bg:#14131c;--surface:#201f2c;--ink:#f6f5ff;--sub:#c6c3d6;--edge:#535164;--brand:#cabaff;--accent:#cdbfff;--deep:#e7dfff;--pale:#383059;--key:#d0c0ff;--ring:#e8c9ff;--teal:#7ce6ce;--teal-bg:#133e38;--teal-pale:#133e38;--error:#ffa7be;--error-pale:#53213a;--error-bg:#53213a;--amber:#ffd993;--amber-bg:#493413;--warn:#ffd993;--warn-pale:#493413;--blue:#abd2ff;--blue-bg:#1a3459;--sky:#abd2ff;--sky-bg:#1a3459;--shadow:0 2px 6px #0002}
+      body>header,header.topbar,dialog,.card,.panel,nav.tabs button[aria-selected=true],nav.view-tabs button[aria-selected=true],.sidebar,th,td,.stage-col,.kanban-col,.cal-cell,.month-cell,.page,.editor,.day-cell,.lane,.col,.column,.doc-item,.table-wrap{background-color:var(--surface)}
+      :is(.btn-primary,.primary,.brand-icon,.logo,.btn.primary,button.primary,button.active,.btn-p,.active .badge){background:#6741cc!important;color:white!important}
+      input,textarea,select,[contenteditable=true]{background-color:var(--bg);color:var(--ink)}
+      ::placeholder{color:var(--sub)}
+      .btn-pale:hover,button:not(.btn-primary):not(.primary):hover{background:var(--pale);color:var(--deep)}
+      .toast,#toast{background:#39314f;color:white}
+      .slide-canvas,.din-page{color:#211f28}
+    }
+    .field-controls{flex-wrap:wrap;max-width:100%}
+    .field-item>*{min-width:0;max-width:100%}
+    @media screen and (prefers-color-scheme:dark){
+      .month-cell.other,.cal-cell.other,.k-col,table.sheet-grid th,table.sheet-grid th:first-child,table.sheet-grid td:first-child,.field-item.active .field-type-badge{background:var(--bg)!important}
+      .cal-cell.today,table.sheet-grid td.selected,.month-cell:hover,.week-slot:hover,tr:hover td{background:var(--pale)!important}
+      .month-cell.today .day-num,.btn.primary,.btn.active,#btnTimerSave{background:#5135ad!important;color:#fff}
+      #btnTimerSave{background:#14604f!important}
+      button.active small,button[aria-pressed=true] small{color:inherit!important}
+    }
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}button:active{transform:none!important}}
+    @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){body>header,header.topbar,dialog{background:var(--surface)!important;backdrop-filter:none!important}dialog::backdrop{background:#15121f}}
+    @media (prefers-contrast:more){:root{--edge:currentColor;--sub:var(--ink)}button,input,textarea,select{border:1px solid currentColor!important}}
+    @media print{dialog{overflow:visible;max-height:none;max-width:none}}
+#calendarBody{overflow-x:auto}
+.month-grid{grid-template-columns:repeat(7,minmax(0,1fr));min-width:730px}
+.month-cell,.ev-chip{min-width:0}
+.ev-chip{max-width:100%}
+.week-wrap{max-height:70dvh}
+.week-head{position:sticky;top:0;z-index:1}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -230,7 +294,7 @@
           </div>
           <div class="cat-filters" id="catFilters"></div>
         </div>
-        <div id="calendarBody"></div>
+        <div id="calendarBody" tabindex="0" role="region" aria-label="Kalender, horizontal scrollbar"></div>
       </div>
     </section>
 
@@ -292,7 +356,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button type="button" id="btnRevealVotes" class="btn-pale btn-sm" hidden>Ergebnisse aufdecken</button>
-              <button type="button" id="btnExportWinnerIcs" class="btn-pale btn-sm">Gewinner-Termin als .ics laden</button>
+              <select id="tie" aria-label="Bei Gleichstand auswählen" hidden></select><button type="button" id="btnExportWinnerIcs" class="btn-pale btn-sm">Gewinner-Termin als .ics laden</button>
               <button type="button" id="btnBookWinner" class="btn-primary btn-sm">Gewinner in Kalender buchen ✓</button>
             </div>
           </div>
@@ -343,7 +407,7 @@
       <div class="row">
         <div>
           <label class="lbl" for="evDate">Datum</label>
-          <input id="evDate" type="date" required>
+          <input id="evDate" type="date" required><label><input id="allDay" type="checkbox"> Ganztägig</label><label>Enddatum (ganztägig exklusiv)<input type="date" id="endDate"></label>
         </div>
         <div>
           <label class="lbl" for="evStart">Beginn</label>
@@ -607,17 +671,53 @@
 
     const nodeId = uid();
     const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("calendar-booking-planner-sync") : null;
-    let pc = null, dc = null;
-
-    async function persist(broadcast = true) {
-      await dbSet("workspace", { events: state.events, poll: state.poll });
-      if (broadcast) {
-        const msg = { from: nodeId, type: "sync", events: state.events, poll: state.poll };
-        if (bc) bc.postMessage(msg);
-        if (dc && dc.readyState === "open") try { dc.send(JSON.stringify(msg)); } catch {}
+    let pc=null,dc=null,participant=location.hash.startsWith("#poll="),myVote=null;
+    function invitation(){
+      const {id,title,location:place,description,hiddenVotes,slots,votes}=state.poll;
+      return {id,title,location:place,description,hiddenVotes,slots,votes:hiddenVotes?[]:votes}
+    }
+    const hosts=("BroadcastChannel" in window)?new BroadcastChannel("calendar-booking-planner-hosts"):null;
+    if(hosts)hosts.onmessage=async e=>{
+      if(participant)return;
+      if(e.data?.type==="refresh"){
+        const current=await dbGet("workspace");
+        if(current&&Array.isArray(current.events)&&current.poll){
+          state.events=current.events;state.poll=current.poll;render()
+        }
+      }else if(e.data?.type==="vote"){
+        try{await receive(e.data)}catch{showToast("Antwort passt nicht zur Umfrage")}
+      }
+    };
+    function packet(){
+      return participant?{from:nodeId,type:"vote",pollId:state.poll.id,vote:myVote}:{from:nodeId,type:"poll",poll:invitation()}
+    }
+    function acceptVote({pollId,vote:v}){
+      if(pollId!==state.poll.id||!v||typeof v.id!=="string"||!v.name?.trim()||!v.choices||!Number.isFinite(Date.parse(v.updatedAt))||Object.entries(v.choices).some(([k,x])=>!["yes","no","maybe"].includes(x)||!state.poll.slots.some(s=>s.id===k)))throw Error("Stimme passt nicht zur Umfrage");
+      const list=state.poll.votes,i=list.findIndex(x=>x.id===v.id||x.name.trim().toLowerCase()===v.name.trim().toLowerCase());
+      if(i<0)list.push(v);else if(Date.parse(v.updatedAt)>=Date.parse(list[i].updatedAt))list[i]={...v,id:list[i].id};
+      return v.name
+    }
+    async function receive(msg){
+      if(!msg||msg.from===nodeId)return;
+      if(participant&&msg.type==="poll"&&Array.isArray(msg.poll?.slots)&&Array.isArray(msg.poll.votes)){
+        if(location.hash.startsWith("#poll=")&&msg.poll.id!==state.poll.id)return;
+        state.poll={...msg.poll,votes:msg.poll.hiddenVotes?[]:msg.poll.votes};state.view="poll";render()
+      }else if(!participant&&msg.type==="vote"&&msg.vote){
+        acceptVote(msg);await persist();render()
       }
     }
 
+    async function persist(broadcast = true) {
+      if(!participant)await dbSet("workspace",{events:state.events,poll:state.poll});
+      if(broadcast){
+        const msg=packet();
+        if(!participant){
+          hosts?.postMessage({type:"refresh"});
+          bc?.postMessage(msg)
+        }else if(dc?.readyState!=="open"&&myVote)hosts?.postMessage(msg);
+        if(dc?.readyState==="open")dc.send(JSON.stringify(msg))
+      }
+    }
     function mergeWorkspace(inc) {
       let count = 0;
       if (Array.isArray(inc.events)) {
@@ -653,10 +753,7 @@
     if (bc) {
       bc.onmessage = async (ev) => {
         if (!ev.data || ev.data.from === nodeId) return;
-        mergeWorkspace(ev.data);
-        await dbSet("workspace", { events: state.events, poll: state.poll });
-        render();
-        showToast("Kalender aus anderem Tab synchronisiert");
+        try{await receive(ev.data)}catch{showToast("Ungültige Umfragedaten")}
       };
     }
 
@@ -693,10 +790,10 @@
         const ds = fmtDate(day);
         const isOther = day.getMonth() !== m;
         const isToday = ds === todayStr;
-        const dayEvs = evs.filter(e => e.date === ds);
+        const dayEvs = evs.filter(e => occupiesDay(e,ds));
         html += '<div class="month-cell' + (isOther ? " other" : "") + (isToday ? " today" : "") + '" data-date="' + ds + '">' +
           '<span class="day-num">' + day.getDate() + '</span>' +
-          dayEvs.map(e => '<div class="ev-chip ' + (CATS[e.category]?.cls || "cat-meeting") + '" data-ev="' + esc(e.id) + '">' + esc(e.start) + ' ' + esc(e.title) + '</div>').join("") +
+          dayEvs.map(e => '<div class="ev-chip ' + (CATS[e.category]?.cls || "cat-meeting") + '" data-ev="' + esc(e.id) + '">' + (e.allDay?"Ganztägig":esc(e.start)) + ' ' + esc(e.title) + '</div>').join("") +
         '</div>';
       }
       html += '</div>';
@@ -711,6 +808,9 @@
       });
     }
 
+    function occupiesDay(e,d){
+      return e.date===d||(e.date<d&&(e.endDate>d||(e.endDate===d&&!e.allDay&&e.end>"00:00")))
+    }
     function renderWeek() {
       const monday = addDays(state.cursor, -((state.cursor.getDay() + 6) % 7));
       const sunday = addDays(monday, 6);
@@ -728,14 +828,14 @@
           return '<div class="week-head' + (ds === todayStr ? " today" : "") + '">' + DAYS_SHORT[i] + ' ' + pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + '.</div>';
         }).join("");
 
-      for (let h = 7; h <= 20; h++) {
-        const hh = pad2(h) + ":00";
+      for (let h = -1; h <= 23; h++) {
+        const hh = h<0?"Ganztag":pad2(h) + ":00";
         html += '<div class="week-time">' + hh + '</div>';
         for (const d of days) {
           const ds = fmtDate(d);
-          const slotEvs = evs.filter(e => e.date === ds && Number((e.start || "00").slice(0, 2)) === h);
-          html += '<div class="week-slot" data-date="' + ds + '" data-hour="' + pad2(h) + '">' +
-            slotEvs.map(e => '<div class="ev-chip ' + (CATS[e.category]?.cls || "cat-meeting") + '" data-ev="' + esc(e.id) + '">' + esc(e.start) + '–' + esc(e.end) + ' ' + esc(e.title) + '</div>').join("") +
+          const slotEvs = evs.filter(e => occupiesDay(e,ds)&&(e.allDay?h===-1:h===(e.date===ds?Number((e.start||"00").slice(0,2)):0)));
+          html += '<div class="week-slot" data-date="' + ds + '" data-hour="' + pad2(Math.max(0,h)) + '">' +
+            slotEvs.map(e => '<div class="ev-chip ' + (CATS[e.category]?.cls || "cat-meeting") + '" data-ev="' + esc(e.id) + '">' + (e.allDay?"":esc(e.start)+"–"+esc(e.end)+" ") + esc(e.title) + '</div>').join("") +
           '</div>';
         }
       }
@@ -754,7 +854,7 @@
     function renderDay() {
       const ds = fmtDate(state.cursor);
       document.getElementById("calTitle").textContent = state.cursor.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
-      const dayEvs = visibleEvents().filter(e => e.date === ds);
+      const dayEvs = visibleEvents().filter(e => occupiesDay(e,ds));
       const body = document.getElementById("calendarBody");
       if (!dayEvs.length) {
         body.innerHTML = '<div style="text-align:center;padding:36px;color:var(--sub)">Keine Termine an diesem Tag. <br><br><button type="button" class="btn-primary" id="btnDayAdd">+ Termin für diesen Tag anlegen</button></div>';
@@ -764,7 +864,7 @@
       body.innerHTML = '<div class="day-list">' + dayEvs.map(e =>
         '<div class="day-card ' + (CATS[e.category]?.cls || "cat-meeting") + '" style="background:var(--surface)">' +
           '<div>' +
-            '<div style="font-size:12.5px;font-weight:700;color:var(--sub)">' + esc(e.start) + ' – ' + esc(e.end) + ' · ' + esc(CATS[e.category]?.label || e.category) + '</div>' +
+            '<div style="font-size:12.5px;font-weight:700;color:var(--sub)">' + (e.allDay?"Ganztägig":esc(e.start)+" – "+esc(e.end)) + ' · '  + esc(CATS[e.category]?.label || e.category) + '</div>' +
             '<div style="font-size:16px;font-weight:800;margin:2px 0">' + esc(e.title) + '</div>' +
             (e.location ? '<div style="font-size:13px;color:var(--sub)">Ort/Ressource: ' + esc(e.location) + '</div>' : "") +
             (e.attendees ? '<div style="font-size:13px;color:var(--sub)">Teilnehmende: ' + esc(e.attendees) + '</div>' : "") +
@@ -790,21 +890,31 @@
     }
 
     function getWinningSlot() {
-      if (!state.poll || !state.poll.slots.length) return null;
+      const chooser=document.getElementById("tie");
+      chooser.hidden=true;
+      if (!state.poll || !state.poll.slots.length||state.poll.hiddenVotes) return null;
       const scores = computeSlotScores();
-      return [...state.poll.slots].sort((a, b) => {
+      const ranked=[...state.poll.slots].sort((a, b) => {
         const sa = scores[a.id], sb = scores[b.id];
         if (sb.pts !== sa.pts) return sb.pts - sa.pts;
         return sb.yes - sa.yes;
-      })[0];
+      });
+      if(!scores[ranked[0].id].pts)return null;
+      const ties=ranked.filter(x=>scores[x.id].pts===scores[ranked[0].id].pts&&scores[x.id].yes===scores[ranked[0].id].yes);
+      const sel=document.getElementById("tie");
+      sel.hidden=participant||ties.length<2||state.poll.hiddenVotes;
+      sel.innerHTML=ties.map(x=>'<option value="'+esc(x.id)+'">Gleichstand · '+esc(x.date+" "+x.start)+'</option>').join("");
+      const chosen=ties.find(x=>x.id===state.poll.chosen)||ties[0];
+      sel.value=chosen.id;sel.onchange=()=>{state.poll.chosen=sel.value;renderPoll();persist()};
+      return chosen
     }
 
     function exportWinnerIcs() {
       const best = getWinningSlot();
       if (!best) { showToast("Keine Zeitfenster vorhanden"); return; }
       const p = state.poll;
-      const yesNames = p.votes.filter(v => v.choices[best.id] === "yes").map(v => v.name);
-      const maybeNames = p.votes.filter(v => v.choices[best.id] === "maybe").map(v => v.name);
+      const yesNames = p.hiddenVotes?[]:p.votes.filter(v => v.choices[best.id] === "yes").map(v => v.name);
+      const maybeNames = p.hiddenVotes?[]:p.votes.filter(v => v.choices[best.id] === "maybe").map(v => v.name);
       const nowStamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
       const desc = [
         p.description || "",
@@ -817,14 +927,14 @@
         "PRODID:-//TerminPlaner//HTML-Only Suite//DE",
         "CALSCALE:GREGORIAN",
         "BEGIN:VEVENT",
-        "UID:" + best.id + "-" + p.id + "@terminplaner.local",
+        "UID:" + (best.id + "-" + p.id).replace(/[\r\n]/g,"") + "@terminplaner.local",
         "DTSTAMP:" + nowStamp,
         "DTSTART:" + toIcsStamp(best.date, best.start),
         "DTEND:" + toIcsStamp(best.date, best.end),
         "SUMMARY:" + escIcs(p.title || "Abgestimmter Termin"),
         ...(p.location ? ["LOCATION:" + escIcs(p.location)] : []),
         ...(desc ? ["DESCRIPTION:" + escIcs(desc)] : []),
-        ...yesNames.map(n => "ATTENDEE;CN=" + escIcs(n) + ":mailto:teilnahme@terminplaner.local"),
+
         "END:VEVENT",
         "END:VCALENDAR"
       ];
@@ -842,7 +952,7 @@
       document.getElementById("pollLocation").value = p.location || "";
       document.getElementById("pollDesc").value = p.description || "";
       document.getElementById("chkHiddenVotes").checked = Boolean(p.hiddenVotes);
-      document.getElementById("btnRevealVotes").hidden = !p.hiddenVotes;
+      document.getElementById("btnRevealVotes").hidden = participant||!p.hiddenVotes;
       document.getElementById("pollViewTitle").textContent = p.title || "Terminfindung";
       document.getElementById("pollViewMeta").textContent = (p.location ? "Ort: " + p.location + " · " : "") + (p.description || "");
       if (!document.getElementById("newSlotDate").value) document.getElementById("newSlotDate").value = fmtDate(addDays(new Date(), 2));
@@ -850,6 +960,7 @@
       const scores = computeSlotScores();
       const best = getWinningSlot();
       const bestPts = best ? scores[best.id].pts : 0;
+      for(const id of ["btnBookWinner","btnExportWinnerIcs"])document.getElementById(id).disabled=participant||!best;
 
       const winBanner = document.getElementById("winnerBanner");
       if (best && bestPts > 0 && !p.hiddenVotes) {
@@ -909,6 +1020,7 @@
         });
       }
 
+      if(participant)wrap.querySelectorAll("button").forEach(b=>b.disabled=true);
       const draftBox = document.getElementById("voterDraftSlots");
       draftBox.innerHTML = p.slots.map(sl => {
         const cur = state.draftVote[sl.id] || "yes";
@@ -926,6 +1038,7 @@
     }
 
     function render() {
+      if(participant){state.view="poll";document.querySelectorAll("nav.tabs,#btnNewEvent,.poll-grid > :first-child,#btnBookWinner,#btnExportWinnerIcs,#btnRevealVotes,#btnIO").forEach(x=>x.hidden=true)}
       const isPoll = state.view === "poll";
       document.getElementById("view-calendar").hidden = isPoll;
       document.getElementById("view-poll").hidden = !isPoll;
@@ -940,6 +1053,7 @@
     function openEventModal(id, defaultDate, defaultStart) {
       const dlg = document.getElementById("eventDialog");
       const ev = id ? state.events.find(e => e.id === id) : null;
+      document.getElementById("allDay").checked=!!ev?.allDay;document.getElementById("endDate").value=ev?.endDate||"";
       document.getElementById("evDlgTitle").textContent = ev ? "Termin bearbeiten" : "Neuer Termin";
       document.getElementById("evId").value = ev ? ev.id : "";
       document.getElementById("evTitle").value = ev ? ev.title : "";
@@ -969,6 +1083,10 @@
         notes: document.getElementById("evNotes").value.trim(),
         updatedAt: new Date().toISOString()
       };
+      item.allDay=document.getElementById("allDay").checked;
+      item.endDate=document.getElementById("endDate").value||(item.allDay?fmtDate(addDays(parseDate(item.date),1)):item.date);
+      if(item.allDay){item.start="00:00";item.end="00:00"}
+      if(item.endDate+item.end<=item.date+item.start)return showToast("Ende muss nach dem Beginn liegen");
       const idx = state.events.findIndex(x => x.id === id);
       if (idx >= 0) state.events[idx] = item; else state.events.push(item);
       await persist();
@@ -998,10 +1116,13 @@
       const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TerminPlaner//HTML-Only Suite//DE", "CALSCALE:GREGORIAN"];
       for (const ev of state.events) {
         lines.push("BEGIN:VEVENT");
-        lines.push("UID:" + ev.id + "@terminplaner.local");
+        lines.push("UID:" + String(ev.icsUid||ev.id+"@terminplaner.local").replace(/[\r\n]/g,""));
         lines.push("DTSTAMP:" + nowStamp);
-        lines.push("DTSTART:" + toIcsStamp(ev.date, ev.start));
-        lines.push("DTEND:" + toIcsStamp(ev.date, ev.end));
+        if(ev.allDay){
+          lines.push("DTSTART;VALUE=DATE:"+ev.date.replaceAll("-",""),"DTEND;VALUE=DATE:"+(ev.endDate||fmtDate(addDays(parseDate(ev.date),1))).replaceAll("-",""))
+        }else{
+          lines.push("DTSTART:"+toIcsStamp(ev.date,ev.start),"DTEND:"+toIcsStamp(ev.endDate||ev.date,ev.end))
+        }
         lines.push("SUMMARY:" + escIcs(ev.title));
         if (ev.location) lines.push("LOCATION:" + escIcs(ev.location));
         if (ev.notes || ev.attendees) lines.push("DESCRIPTION:" + escIcs([ev.notes, ev.attendees ? "Teilnehmende: " + ev.attendees : ""].filter(Boolean).join("\n")));
@@ -1034,15 +1155,33 @@
         if (!dtStart || !summary) continue;
         const mDate = dtStart.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/);
         if (!mDate) continue;
-        const date = mDate[1] + "-" + mDate[2] + "-" + mDate[3];
-        const start = mDate[4] ? (mDate[4] + ":" + mDate[5]) : "09:00";
-        const mEnd = dtEnd.match(/T(\d{2})(\d{2})/);
-        const end = mEnd ? (mEnd[1] + ":" + mEnd[2]) : "10:00";
+        let date = mDate[1] + "-" + mDate[2] + "-" + mDate[3];
+        const allDay=!mDate[4];
+        function local(value,key){
+          const m=/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/.exec(value);
+          if(!m)return null;
+          const dt=m[1]+"-"+m[2]+"-"+m[3],tm=(m[4]||"00")+":"+(m[5]||"00");
+          const zone=body.match(new RegExp("^"+key+";TZID=([^:;]+)","m"))?.[1];
+          const target=Date.parse(dt+"T"+tm+"Z");
+          if(!Number.isFinite(target)||new Date(target).toISOString().slice(0,16)!==dt+"T"+tm)return null;
+          let stamp=target;
+          if(zone){
+            try{
+              const format=new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+              for(let i=0;i<3;i++)stamp+=target-Date.parse(format.format(new Date(stamp)).replace(" ","T")+"Z")
+            }catch{return null}
+          }
+          if(!m[7]&&!zone)return {date:dt,time:tm};
+          const d=new Date(stamp);return {date:fmtDate(d),time:pad2(d.getHours())+":"+pad2(d.getMinutes())}
+        }
+        const from=local(dtStart,"DTSTART"),to=local(dtEnd,"DTEND");if(!from||dtEnd&&!to)continue;
+        date=from.date;
+        const start=from.time,end=to?.time||start;
         const rawUid = getVal("UID").replace(/@terminplaner\.local$/, "") || uid();
         imported.push({
-          id: rawUid,
+          id: rawUid,icsUid:getVal("UID")||undefined,
           title: summary,
-          date, start, end,
+          date,start,end,allDay,endDate:to?.date||(allDay?fmtDate(addDays(parseDate(date),1)):date),
           category: "meeting",
           location: getVal("LOCATION"),
           attendees: "",
@@ -1088,7 +1227,8 @@
       if (!name) { showToast("Bitte deinen Namen eingeben"); return; }
       const choices = {};
       for (const sl of state.poll.slots) choices[sl.id] = state.draftVote[sl.id] || "yes";
-      state.poll.votes.push({ id: uid(), name, choices, updatedAt: new Date().toISOString() });
+      myVote={id:myVote?.name===name?myVote.id:uid(),name,choices,updatedAt:new Date().toISOString()};
+      if(!participant)acceptVote({pollId:state.poll.id,vote:myVote});
       document.getElementById("voterName").value = "";
       state.draftVote = {};
       await persist();
@@ -1098,16 +1238,18 @@
     document.getElementById("btnBookWinner").onclick = async () => {
       if (!state.poll.slots.length) return;
       const scores = computeSlotScores();
-      const best = [...state.poll.slots].sort((a, b) => scores[b.id].pts - scores[a.id].pts)[0];
+      const best=getWinningSlot();if(!best)return;
+      const id=best.id+"-"+state.poll.id;
+      state.events=state.events.filter(x=>x.id!==id&&x.pollId!==state.poll.id);
       state.events.push({
-        id: uid(),
+        id,pollId:state.poll.id,
         title: state.poll.title || "Abgestimmter Termin",
         date: best.date,
         start: best.start,
         end: best.end,
         category: "meeting",
         location: state.poll.location || "",
-        attendees: state.poll.votes.filter(v => v.choices[best.id] !== "no").map(v => v.name).join(", "),
+        attendees: state.poll.votes.filter(v => ["yes","maybe"].includes(v.choices[best.id])).map(v => v.name).join(", "),
         notes: state.poll.description || "",
         updatedAt: new Date().toISOString()
       });
@@ -1135,17 +1277,15 @@
       showToast("Alle Stimmen aufgedeckt!");
     };
     document.getElementById("btnExportWinnerIcs").onclick = exportWinnerIcs;
-    document.getElementById("btnSharePoll").onclick = () => copyHash("poll", { poll: state.poll });
+    document.getElementById("btnSharePoll").onclick = () => copyHash("poll", { poll: invitation() });
     document.getElementById("btnCopyVoteLink").onclick = async () => {
       const name = document.getElementById("voterName").value.trim();
       if (!name) { showToast("Bitte zuerst deinen Namen eingeben"); return; }
       const choices = {};
       for (const sl of state.poll.slots) choices[sl.id] = state.draftVote[sl.id] || "yes";
       const voteObj = { id: "v-" + uid().slice(0, 10), name, choices, updatedAt: new Date().toISOString() };
-      // Also save locally
-      const existing = state.poll.votes.findIndex(v => v.name.toLowerCase() === name.toLowerCase());
-      if (existing >= 0) state.poll.votes[existing] = { ...state.poll.votes[existing], choices, updatedAt: voteObj.updatedAt };
-      else state.poll.votes.push(voteObj);
+      if(myVote?.name===name)voteObj.id=myVote.id;myVote=voteObj;
+      if(!participant)acceptVote({pollId:state.poll.id,vote:voteObj});
       await persist();
       renderPoll();
       await copyHash("vote", { pollId: state.poll.id, vote: voteObj });
@@ -1154,10 +1294,7 @@
       const token = raw.includes("#vote=") ? raw.split("#vote=")[1].trim() : raw.trim();
       const data = await decompressJson(token);
       if (!data || !data.vote || !data.vote.name) throw new Error("Ungültiger Antwort-Code");
-      const v = data.vote;
-      const byId = state.poll.votes.findIndex(x => x.id === v.id || x.name.toLowerCase() === v.name.toLowerCase());
-      if (byId >= 0) state.poll.votes[byId] = v;
-      else state.poll.votes.push(v);
+      const v=data.vote;acceptVote(data);
       await persist();
       renderPoll();
       return v.name;
@@ -1168,10 +1305,10 @@
       try {
         const who = await mergeVotePayload(raw);
         document.getElementById("voteCodeInput").value = "";
-        showToast("Stimme von " + who + " erfolgreich gemerged!");
+        showToast("Stimme von " + who + " übernommen!");
       } catch { showToast("Ungültiger Antwort-Code (#vote=)"); }
     };
-    document.getElementById("btnCopyPollHash").onclick = () => copyHash("poll", { poll: state.poll });
+    document.getElementById("btnCopyPollHash").onclick = () => copyHash("poll", { poll: invitation() });
     document.getElementById("btnCopySnapHash").onclick = () => copyHash("snapshot", { events: state.events, poll: state.poll });
 
     document.getElementById("btnCollab").onclick = () => document.getElementById("collabDialog").showModal();
@@ -1238,23 +1375,22 @@
         setTimeout(r, 2500);
       });
     }
-    function wireDc(ch) {
+    function wireDc(ch,guest=false) {
+      participant=guest||location.hash.startsWith("#poll=");if(participant){state.events=[];myVote=null;state.view="poll"}
       dc = ch;
       dc.onopen = () => {
         setRtcUi("Verbunden (P2P Live-Sync)", true);
-        dc.send(JSON.stringify({ from: nodeId, type: "sync", events: state.events, poll: state.poll }));
+        dc.send(JSON.stringify(packet()));
       };
       dc.onclose = () => setRtcUi("Getrennt", false);
       dc.onmessage = async (ev) => {
         try {
-          mergeWorkspace(JSON.parse(ev.data));
-          await dbSet("workspace", { events: state.events, poll: state.poll });
-          render();
-          showToast("P2P-Update empfangen");
+          await receive(JSON.parse(ev.data));
         } catch {}
       };
     }
     document.getElementById("btnRtcHost").onclick = async () => {
+      if(participant)return showToast("Bitte als Gast die Einladung annehmen");
       try {
         if (pc) pc.close();
         pc = new RTCPeerConnection({ iceServers: getIce() });
@@ -1269,7 +1405,7 @@
       try {
         if (pc) pc.close();
         pc = new RTCPeerConnection({ iceServers: getIce() });
-        pc.ondatachannel = (ev) => wireDc(ev.channel);
+        pc.ondatachannel = (ev) => wireDc(ev.channel,true);
         await pc.setRemoteDescription(JSON.parse(document.getElementById("sdpRemote").value.trim()));
         await pc.setLocalDescription(await pc.createAnswer());
         await waitIce(pc);
@@ -1286,10 +1422,10 @@
 
     async function init() {
       const hash = location.hash || "";
-      const saved = await dbGet("workspace");
+      const saved = participant?null:await dbGet("workspace");
       const base = (saved && Array.isArray(saved.events)) ? saved : makeSampleData();
-      state.events = base.events;
-      state.poll = base.poll || makeSampleData().poll;
+      state.events = participant?[]:base.events;
+      state.poll = participant?{id:"",title:"Ungültige Einladung",slots:[],votes:[]}:base.poll || makeSampleData().poll;
 
       if (hash.startsWith("#vote=")) {
         try {
@@ -1297,97 +1433,63 @@
           state.view = "poll";
           const b = document.getElementById("pollModeBanner");
           b.hidden = false;
-          b.textContent = "Asynchrone Antwort von " + who + " wurde automatisch in deine Terminumfrage gemerged!";
+          b.textContent = "Asynchrone Antwort von " + who + " wurde in die Umfrage übernommen.";
           showToast("Stimme von " + who + " übernommen!");
-        } catch {}
+        } catch {showToast("Antwort ungültig oder andere Umfrage")}
       } else if (hash.startsWith("#poll=") || hash.startsWith("#snapshot=")) {
         try {
           const data = await decompressJson(hash.split("=")[1]);
-          mergeWorkspace(data);
-          await persist(false);
+          if(participant){
+            if(!data.poll?.id||!Array.isArray(data.poll.slots)||!Array.isArray(data.poll.votes))throw Error();
+            state.events=[];state.poll=data.poll;if(state.poll.hiddenVotes)state.poll.votes=[]
+          }else if(confirm("Snapshot lokal zusammenführen?")){mergeWorkspace(data);await persist(false)}
           if (hash.startsWith("#poll=")) { state.view = "poll"; const b = document.getElementById("pollModeBanner"); b.hidden = false; b.textContent = "Geteilte Terminumfrage geladen: Gib unten deinen Namen & deine Verfügbarkeit ein und klicke auf „Antwort-Link kopieren (#vote=)“, um deine Stimme zurückzusenden."; }
           showToast(hash.startsWith("#poll=") ? "Terminumfrage aus Link geladen" : "Snapshot geladen");
-        } catch {}
+        } catch {showToast("Einladung ungültig oder beschädigt")}
       } else if (!saved) {
         await persist(false);
       }
       render();
     }
     init();
-  
-  /* ===== Progressive WebMCP Adapter (W3C toolManager + Chrome modelContext) ===== */
-  (function registerWebMcpTools() {
-    const tools = [
-      {
-        name: "list_events",
-        title: "Kalendertermine auflisten",
-        description: "Listet gespeicherte Kalendertermine (optional nach Kategorie gefiltert).",
-        inputSchema: { type: "object", properties: { category: { type: "string" } } },
-        annotations: { readOnlyHint: true, consequentialHint: false },
-        execute: async (args = {}) => {
-          const list = ((state && state.events) || []).filter(ev => !args.category || ev.category === args.category);
-          return { count: list.length, events: list.map(ev => ({ id: ev.id, title: ev.title, date: ev.date, start: ev.start, end: ev.end, category: ev.category, location: ev.location || "" })) };
-        }
-      },
-      {
-        name: "get_poll_summary",
-        title: "Terminumfrage-Ergebnis (Doodle-Modus) abrufen",
-        description: "Liefert Slots, Stimmenanzahl, Punktzahlen und den aktuellen Gewinner-Termin der lokalen Terminumfrage.",
-        inputSchema: { type: "object", properties: {} },
-        annotations: { readOnlyHint: true, consequentialHint: false },
-        execute: async () => {
-          const poll = state && state.poll;
-          if (!poll) return { active: false };
-          const scores = typeof computeSlotScores === "function" ? computeSlotScores() : {};
-          const winner = typeof getWinningSlot === "function" ? getWinningSlot() : null;
-          return { active: true, title: poll.title, voteCount: (poll.votes || []).length, hiddenMode: Boolean(poll.hidden), slots: (poll.slots || []).map(sl => ({ id: sl.id, date: sl.date, start: sl.start, end: sl.end, score: scores[sl.id] || null })), winner: winner ? { id: winner.id, date: winner.date, start: winner.start, end: winner.end } : null };
-        }
-      }
-    ];
-    try {
-      Object.defineProperty(window, "__WEBMCP_TOOLS__", {
-        value: Object.freeze(tools.map(t => Object.freeze({
-          app: "calendar-booking-planner",
-          name: t.name,
-          title: t.title,
-          description: t.description,
-          inputSchema: t.inputSchema,
-          annotations: t.annotations
-        }))),
-        writable: false,
-        configurable: true
-      });
-    } catch (_) {}
-    for (const t of tools) {
+
+
+  // Nur Zähler. Keine fremden Eingaben in gespeicherten Inhalten suchen.
+  (() => {
+    const register=(name,description,execute,schema={},readOnlyHint=true)=>{
+      const inputSchema={type:'object',properties:schema,additionalProperties:false,required:Object.keys(schema)};
+      const props={description,inputSchema,annotations:{readOnlyHint}};
       try {
-        if (typeof window !== "undefined" && window.toolManager && typeof window.toolManager.registerTool === "function") {
-          window.toolManager.registerTool({
-            name: t.name,
-            naturalLanguageProperties: {
-              title: t.title,
-              description: t.description,
-              inputSchema: t.inputSchema,
-              annotations: t.annotations
-            },
-            execute: t.execute
-          });
-        }
-      } catch (_) {}
-      try {
-        if (typeof document !== "undefined" && document.modelContext && typeof document.modelContext.registerTool === "function") {
-          document.modelContext.registerTool({
-            name: t.name,
-            description: t.description,
-            inputSchema: t.inputSchema,
-            annotations: t.annotations,
-            execute: t.execute
-          });
-        }
-      } catch (_) {}
-    }
+        const registered=typeof window.toolManager?.registerTool==='function'
+          ? window.toolManager.registerTool({name,naturalLanguageProperties:{...props,title:description},execute})
+          : document.modelContext?.registerTool?.({name,...props,execute});
+        Promise.resolve(registered).catch(()=>console.warn('Werkzeug nicht verfügbar',name))
+      } catch {console.warn('Werkzeug nicht verfügbar',name)}
+    };
+    register('get_poll_summary','Anzahl der Termine und Terminoptionen ohne Stimmen',async(input={})=>{return {events:state.events.length,slots:state.poll?.slots?.length||0}});
   })();
+
 
 })();
   </script>
+<script>
+  // Native Schaltflächen sowie per Tastatur erreichbare dynamische Zeilen
+  (() => {
+    const prepare = root => {
+      for (const el of root.querySelectorAll('button[title],.col-item,.doc-item,.deal-card,.task-card,.ev-chip,.post-chip,.note-item,.field-item,[draggable=true],.lib-item')) {
+        if(el.matches('button')){if(!el.getAttribute('aria-label') && el.textContent.trim().length<3) el.setAttribute('aria-label',el.title)}
+        else if(!el.hasAttribute('tabindex')){el.tabIndex=0;el.dataset.keyClick='';}
+      }
+    };
+    prepare(document);
+    new MutationObserver(rs=>{if(rs.some(r=>[...r.addedNodes].some(n=>n.nodeType===1)))prepare(document)}).observe(document.body,{subtree:true,childList:true});
+    document.addEventListener('keydown',e=>{
+      if(e.target.matches('[data-key-click]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}
+    });
+    let last;
+    document.addEventListener('click',e=>{if(!e.target.closest('dialog')) last=e.target.closest('button,[tabindex]')},true);
+    document.addEventListener('close',e=>{if(!document.querySelector('dialog[open]')&&last?.isConnected)last.focus()},true);
+  })();
+</script>
 </body>
 </html>
