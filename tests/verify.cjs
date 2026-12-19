@@ -118,8 +118,47 @@ async function main(engine){
  await p.setViewportSize({width:320,height:840})
  assert.ok(await p.evaluate(()=>{
    const grid=document.querySelector('.month-grid,.cal-grid')
-   return grid.scrollWidth<=grid.clientWidth+1&&grid.parentElement.scrollWidth>grid.parentElement.clientWidth
+   return grid.scrollWidth<=grid.clientWidth+1&&grid.parentElement.scrollWidth<=grid.parentElement.clientWidth+1
  }))
+ for(const width of [320,390,1366]){
+  await p.setViewportSize({width,height:840})
+  assert.ok(await p.evaluate(()=>document.querySelectorAll('.month-head')[6].getBoundingClientRect().right<=innerWidth))
+  if(width<800){
+   await p.locator('.month-cell:has(.date-dot) button').first().click()
+   await p.locator('.day-list [data-ev]').first().click()
+   assert.ok(await p.inputValue('#evTitle'));await p.keyboard.press('Escape');await p.click('[data-view=month]')
+  }
+ }
+ if(engine==='chromium'){
+  const first=await page(),second=await page('',first.context())
+  for(const [t,name] of [[first,'Eins'],[second,'Zwei']]){
+   t.removeAllListeners('dialog');t.on('dialog',d=>d.accept('2'))
+   await t.click('#btnNewEvent');await t.fill('#evTitle','Parallel '+name)
+  }
+  const save=t=>t.click('#eventForm [type=submit]')
+  await Promise.all([save(first),save(second)])
+  for(const t of [first,second])await t.waitForFunction(()=>testApi.state.events.filter(x=>x.title.startsWith('Parallel ')).length===2)
+  const id=await first.evaluate(()=>testApi.state.events.find(x=>x.title==='Parallel Eins').id)
+  const edit=t=>t.locator('[data-ev="'+id+'"]').first().click()
+  for(const t of [first,second])await edit(t)
+  await first.fill('#evTitle','Eins A');await save(first)
+  await second.fill('#evLoc','Ort B');await save(second)
+  for(const t of [first,second]){
+   await t.waitForFunction(()=>testApi.state.events.some(x=>x.title==='Eins A'&&x.location==='Ort B'));await edit(t)
+  }
+  await first.fill('#evTitle','Titel A');await save(first)
+  await second.fill('#evTitle','Titel B');await save(second)
+  for(const t of [first,second]){
+   await t.waitForFunction(()=>testApi.state.events.some(x=>x.title==='Titel B'));await edit(t)
+  }
+  await first.click('#btnDelEvent');await first.waitForSelector('#eventDialog',{state:'hidden'})
+  await second.fill('#evTitle','Veraltet');await save(second)
+  await second.waitForSelector('#btnNewCopy')
+  await first.reload();await first.waitForFunction(id=>testApi.state.deletedEvents.includes(id)&&!testApi.state.events.some(x=>x.id===id),id)
+  await second.click('#btnNewCopy')
+  await first.waitForFunction(id=>testApi.state.events.some(x=>x.id!==id&&x.title==='Veraltet'),id)
+  await first.context().close()
+ }
  await p.setViewportSize({width:1280,height:840})
  for(const view of ['month','week','day','poll'])await click('[data-view='+view+']')
  for(const width of [320,1360]){
@@ -158,6 +197,47 @@ async function main(engine){
   }))
   await fresh.context().close();await context.close()
  }
+ const choose=await page()
+ await choose.setViewportSize({width:320,height:820})
+ await choose.click('[data-view=poll]');await choose.selectOption('#tie','sl-2')
+ const long='Planung, Äpfel; 🎵 und \\n '+ 'ÖÄÜ🎲'.repeat(38)
+ const candidate=await choose.evaluate(title=>{
+   const {poll,events}=structuredClone(testApi.state),winner=poll.slots[2]
+   poll.title=title;poll.chosen=winner.id
+   poll.votes.push({id:'extra',name:'Probe',choices:{'sl-2':'yes','sl-3':'yes'},updatedAt:new Date().toISOString()})
+   events.push({...winner,title,id:winner.id+'-'+poll.id,pollId:poll.id,updatedAt:new Date().toISOString()})
+   return {poll,events}
+ },long)
+ const apply=async choice=>{
+  if(!await choose.isVisible('#btnMergeJson'))await choose.click('#btnIO')
+  await choose.setInputFiles('#jsonFileInput',{name:'v.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(candidate))})
+  await choose.click('#btnMergeJson')
+  if(choice==='cancel'){
+   await choose.waitForSelector('#pollChoice[open]');await choose.keyboard.press('Escape')
+   await choose.waitForSelector('#pollChoice',{state:'detached'});return
+  }
+  if(choice)await choose.click('[data-choice='+choice+']')
+  await choose.waitForSelector('#ioDialog',{state:'hidden'})
+ }
+ const current=()=>choose.evaluate(()=>{const {poll,events}=testApi.state;return [poll.title,poll.chosen,poll.votes.length,events.filter(e=>e.pollId).map(e=>[e.id,e.title])]})
+ const prior=await current()
+ await apply('cancel');assert.deepEqual(await current(),prior)
+ await apply('local');assert.deepEqual(await current(),[prior[0],'sl-2',4,[]])
+ await apply('file');await apply()
+ await choose.reload();await choose.waitForFunction(()=>testApi.state.poll?.chosen==='sl-3')
+ const chosen=[long,'sl-3',4,[[candidate.events.at(-1).id,long]]]
+ assert.deepEqual(await current(),chosen)
+ await choose.click('[data-view=poll]');await choose.emulateMedia({media:'print'})
+ assert.equal(await choose.textContent('#pollViewTitle'),long)
+ await choose.emulateMedia({media:'screen'})
+ for(const id of ['btnExportWinnerIcs','btnExportIcs']){
+  if(id==='btnExportIcs')await choose.click('#btnIO')
+  const download=choose.waitForEvent('download');await choose.click('#'+id)
+  const text=fs.readFileSync(await (await download).path(),'utf8')
+  assert.ok(text.includes('\r\n ')&&text.split('\r\n').every(l=>Buffer.byteLength(l)<=75))
+  assert.equal(await choose.evaluate(({text,long})=>testApi.parseIcsText(text).filter(e=>e.title===long).length,{text,long}),1)
+ }
+ await choose.context().close()
  const data=await p.evaluate(async()=>{
   const a=testApi,{state:s}=a,p=s.poll
   const events=a.parseIcsText('BEGIN:VEVENT\nUID:a\nDTSTART:20260329T003000Z\nDTEND:20260329T013000Z\nSUMMARY:Ä\nEND:VEVENT\nBEGIN:VEVENT\nUID:b\nSUMMARY:D\nDTSTART;VALUE=DATE:20260601\nDTEND;VALUE=DATE:20260603\nEND:VEVENT')

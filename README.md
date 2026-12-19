@@ -6,6 +6,8 @@ Live-Gäste erhalten die Umfrage ohne private Termine. Verdeckte Umfragen übert
 
 Ein Klick in der Wochenansicht legt einen Ganztagstermin oder einen einstündigen Termin an. Um 23 Uhr endet dieser am Folgetag. Ein JSON-Backup lässt sich mehrfach zusammenführen. Der Siegerexport enthält Namen nur nach ausdrücklicher Auswahl. Die Kennung einer Person gilt im jeweiligen Tab. Die Abstimmung bietet keine verifizierte Identität. Nur „Nachrichtenkanal offen“ bestätigt eine aufgebaute Direktverbindung. Für ein neues Angebot zuerst die alte Verbindung beenden. Im lokalen Chromium-Test werden die Daten manuell ohne externen STUN-Server ausgetauscht. Die Bedienung mit Tastatur und kleinen Bildschirmen wird durch angepasste Beschriftungen und Rückmeldungen unterstützt.
 
+Parallele Terminänderungen werden abgeglichen. Bei abweichenden Umfragefassungen werden Titel, Wahl und Termin zusammen ausgewählt. Lange Kalenderzeilen werden nach spätestens 75 UTF-8-Bytes gefaltet. In der kompakten Monatsansicht öffnet ein Tag seine Terminliste. Vor dem Löschen eines Termins, einer Stimme oder eines Zeitfensters erscheint eine Rückfrage.
+
 ## Lokal öffnen
 
 Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.
