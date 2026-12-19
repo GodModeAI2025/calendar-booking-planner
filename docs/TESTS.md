@@ -53,3 +53,9 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 Die Einladung benennt den enthaltenen Umfragestand. Nach dem Buchen erscheinen Datum und Uhrzeit der gewählten Option.
 
 Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
+
+## Antwort-Link bei großer Schrift vollständig anzeigen
+
+Das Feld für den Antwort-Link und die Übernahme stehen bei schmaler Ansicht untereinander. Die Browserprüfung kontrolliert 320 Pixel Breite bei vergrößerter Schrift.
+
+Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.

@@ -10,6 +10,8 @@ Parallele Terminänderungen werden abgeglichen. Bei abweichenden Umfragefassunge
 
 Die Einladung benennt den enthaltenen Umfragestand. Nach dem Buchen erscheinen Datum und Uhrzeit der gewählten Option.
 
+Das Feld für den Antwort-Link und die Übernahme stehen bei schmaler Ansicht untereinander. Die Browserprüfung kontrolliert 320 Pixel Breite bei vergrößerter Schrift.
+
 ## Lokal öffnen
 
 Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.

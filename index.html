@@ -287,6 +287,9 @@
       .month-cell .ev-chip{display:none}
       .date-dot{display:block;width:7px;height:7px;border-radius:50%;background:var(--key)}
       #voteActions{flex:1 1 100%!important;width:100%}
+      #voteImport{flex-direction:column;min-width:0}
+      #voteImport button{white-space:normal!important}
+      #voteImport :is(input,button){width:100%;min-width:0}
       #voteActions button{flex:1 1 12em;white-space:normal;max-width:100%}
       .day-card{flex-wrap:wrap}
       .day-card>div{min-width:0;max-width:100%}
@@ -384,8 +387,8 @@
             <button type="button" id="btnSharePoll" class="btn-primary">Einladungslink mit Umfragestand kopieren</button>
             <div>
               <label class="lbl" for="voteCodeInput">Antwort-Link / #vote-Code vom Gast einfügen</label>
-              <div style="display:flex;gap:6px">
-                <input id="voteCodeInput" type="text" class="mono" placeholder="#vote=... oder kompletten Link einfügen">
+              <div id="voteImport" style="display:flex;gap:6px">
+                <input aria-label="Antwort-Link oder Code" id="voteCodeInput" type="text" class="mono" placeholder="#vote=... oder kompletten Link einfügen">
                 <button type="button" id="btnMergeVoteCode" class="btn-pale btn-sm" style="white-space:nowrap">Antwort übernehmen</button>
               </div>
             </div>
