@@ -97,6 +97,42 @@ async function main(engine){
  }))
  await p.setViewportSize({width:1280,height:840})
  for(const view of ['month','week','day','poll'])await click('[data-view='+view+']')
+ for(const width of [320,1360]){
+  const context=await browser.newContext({hasTouch:true,viewport:{width,height:820},timezoneId:'Europe/Berlin'})
+  const edit=await page('',context)
+  const press=async sel=>width===320?edit.tap(sel):edit.click(sel)
+  await edit.evaluate(()=>testApi.state.cursor=new Date(2026,11,31,12))
+  await press('[data-view=week]')
+  for(const [hour,day] of [['all',true],['23',false]]){
+   await press('.week-slot[data-date="2026-12-31"][data-hour="'+hour+'"]')
+   assert.equal(await edit.isChecked('#allDay'),day)
+   assert.equal(await edit.inputValue('#evEnd'),'00:00')
+   assert.equal(await edit.inputValue('#endDate'),'2027-01-01')
+   await edit.fill('#evTitle','Wechsel '+hour);await press('#eventForm [type=submit]')
+   await edit.waitForSelector('#eventDialog',{state:'hidden'})
+  }
+  await press('[data-view=day]')
+  assert.match(await edit.innerText('#calendarBody'),/Wechsel all.*Wechsel 23/s)
+  await edit.reload();await edit.waitForFunction(()=>testApi.state.events.filter(x=>x.title.startsWith('Wechsel')).length===2)
+  await press('#btnIO')
+  const download=async id=>{const wait=edit.waitForEvent('download');await press(id);return fs.readFileSync(await (await wait).path())}
+  const ics=(await download('#btnExportIcs')).toString()
+  assert.match(ics,/DTEND;VALUE=DATE:20270101/);assert.match(ics,/DTEND:20270101T000000/)
+  const backup=await download('#btnExportJson')
+  const fresh=await page('',await browser.newContext({timezoneId:'America/New_York'}))
+  const imported=await fresh.evaluate(text=>testApi.parseIcsText(text).filter(e=>e.title.startsWith('Wechsel')),ics)
+  assert.ok(imported.every(e=>e.date==='2026-12-31'&&e.endDate==='2027-01-01')&&imported.length===2)
+  for(let i=0;i<2;i++){
+   await fresh.click('#btnIO');await fresh.setInputFiles('#jsonFileInput',{name:'v.json',mimeType:'application/json',buffer:backup})
+   await fresh.click('#btnMergeJson');await fresh.waitForSelector('#ioDialog',{state:'hidden'})
+  }
+  await fresh.reload();await fresh.waitForFunction(()=>testApi.state.events.filter(e=>e.title.startsWith('Wechsel')).length===2)
+  assert.ok(await fresh.evaluate(()=>{
+   const {state,mergeWorkspace}=testApi,copy=JSON.stringify(state)
+   try{mergeWorkspace({events:[],poll:{...state.poll,slots:[{}]}});return false}catch{return copy===JSON.stringify(state)}
+  }))
+  await fresh.context().close();await context.close()
+ }
  const data=await p.evaluate(async()=>{
   const a=testApi,{state:s}=a,p=s.poll
   const events=a.parseIcsText('BEGIN:VEVENT\nUID:a\nDTSTART:20260329T003000Z\nDTEND:20260329T013000Z\nSUMMARY:Ä\nEND:VEVENT\nBEGIN:VEVENT\nUID:b\nSUMMARY:D\nDTSTART;VALUE=DATE:20260601\nDTEND;VALUE=DATE:20260603\nEND:VEVENT')
@@ -142,6 +178,10 @@ async function main(engine){
  const event=fs.readFileSync(await (await win).path(),'utf8')
  assert.equal((event.match(/BEGIN:VEVENT/g)||[]).length,1)
  assert.ok(event.includes('UID:'+target+'-'))
+ assert.doesNotMatch(event,/PRIVATE/)
+ await p.check('#includeNames')
+ const names=p.waitForEvent('download');await click('#btnExportWinnerIcs')
+ assert.match(fs.readFileSync(await (await names).path(),'utf8'),/PRIVATE/)
  await click('#btnBookWinner');await click('[data-view=poll]');await click('#btnBookWinner')
  assert.equal(await p.evaluate(()=>testApi.state.events.filter(x=>x.pollId).length),1)
  if(engine==='chromium'){

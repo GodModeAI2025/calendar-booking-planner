@@ -267,6 +267,15 @@
       .form-grid .full{grid-column:1/-1}
       .dlg-foot,.dlg-head{flex-wrap:wrap;gap:8px}
     }
+
+    button:disabled{cursor:not-allowed}
+    dialog [role=status].dialog-notice{display:block;position:sticky;top:0;z-index:5;overflow-wrap:anywhere;padding:10px 14px;background:#302651;color:#fff}
+    summary{cursor:pointer;min-height:44px;padding-block:10px}
+    @media(pointer:coarse),(max-width:620px){button:not([data-fid]){min-height:44px}}
+#pollTableWrap th,#pollTableWrap th div,.winner-badge{color:var(--ink)!important;background:var(--surface)!important}
+      .winner-badge{border:1px solid currentColor}
+      .ev-chip{min-height:28px}
+      .week-head{scroll-margin:44px}
   </style>
 </head>
 <body>
@@ -326,6 +335,7 @@
             <p style="font-size:13px;color:var(--sub);margin:4px 0 0">Zwei serverlose Modi: Live (Host-Tab via BroadcastChannel / WebRTC) oder Asynchron per Link (#poll= / #vote=).</p>
           </div>
           <div>
+            <label id="otherPollLabel" hidden>Gespeicherte Umfragen<select id="otherPolls"></select></label>
             <label class="lbl" for="pollTitle">Titel der Terminfindung</label>
             <input id="pollTitle" type="text">
           </div>
@@ -345,10 +355,10 @@
           <div>
             <div class="lbl">Neuen Zeit-Slot hinzufügen</div>
             <div class="stack" style="gap:8px">
-              <input id="newSlotDate" type="date">
+              <input id="newSlotDate" aria-label="Datum der Option" type="date">
               <div class="row">
-                <input id="newSlotStart" type="time" value="10:00">
-                <input id="newSlotEnd" type="time" value="11:00">
+                <input id="newSlotStart" aria-label="Beginn der Option" type="time" value="10:00">
+                <input id="newSlotEnd" aria-label="Ende der Option" type="time" value="11:00">
               </div>
               <button type="button" id="btnAddSlot" class="btn-pale">+ Zeitfenster hinzufügen</button>
             </div>
@@ -374,6 +384,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button type="button" id="btnRevealVotes" class="btn-pale btn-sm" hidden>Ergebnisse aufdecken</button>
+              <label id="winnerPrivacy"><input id="includeNames" type="checkbox"> Namen in Siegerdatei und Kalender übernehmen</label>
               <select id="tie" aria-label="Bei Gleichstand auswählen" hidden></select><button type="button" id="btnExportWinnerIcs" class="btn-pale btn-sm">Gewinner-Termin als .ics laden</button>
               <button type="button" id="btnBookWinner" class="btn-primary btn-sm">Gewinner in Kalender buchen ✓</button>
             </div>
@@ -488,8 +499,8 @@
           <input id="stunInput" type="text" class="mono" value="stun:stun.l.google.com:19302">
         </div>
         <div class="row" style="margin-bottom:8px">
-          <button type="button" id="btnRtcHost" class="btn-primary">1. Host: Offer</button>
-          <button type="button" id="btnRtcGuest" class="btn-pale">2. Gast: Answer</button>
+          <button type="button" id="btnRtcHost" class="btn-primary">1. Angebot erstellen</button>
+          <button type="button" id="btnRtcGuest" class="btn-pale">2. Antwort erstellen</button>
           <button type="button" id="btnRtcAccept" class="btn-pale">3. Host: Verbinden</button>
         </div>
         <label class="lbl" for="sdpLocal">Eigenes SDP</label>
@@ -526,15 +537,15 @@
       <div>
         <strong>.ics iCalendar importieren</strong>
         <p style="font-size:13px;color:var(--sub);margin:4px 0 8px">Importiert VEVENT-Termine aus Standard-Kalenderdateien (.ics) zerstörungsfrei in deinen Kalender.</p>
-        <input type="file" id="icsFileInput" accept=".ics,text/calendar">
+        <input type="file" id="icsFileInput" aria-label="Kalenderdatei auswählen" accept=".ics,text/calendar">
         <button type="button" id="btnImportIcs" class="btn-primary" style="margin-top:8px">.ics importieren</button>
       </div>
       <hr class="divider">
       <div>
         <strong>Schicht 4 — JSON-Merge (Abgleich nach UUID)</strong>
-        <input type="file" id="jsonFileInput" accept=".json,application/json">
+        <input type="file" id="jsonFileInput" aria-label="JSON-Datei auswählen" accept=".json,application/json">
         <div style="display:flex;gap:8px;margin-top:8px">
-          <button type="button" id="btnMergeJson" class="btn-primary">Zusammenführen (Merge)</button>
+          <button type="button" id="btnMergeJson" class="btn-primary">Zusammenführen</button>
           <button type="button" id="btnReplaceJson" class="btn-danger">Komplett ersetzen</button>
         </div>
       </div>
@@ -576,6 +587,15 @@
     const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
     function showToast(msg) {
+      const dialog=document.querySelector("dialog[open]");
+      if(dialog){
+        let box=dialog.querySelector(".dialog-notice");
+        if(!box){
+          box=document.createElement("div");box.className="dialog-notice";box.setAttribute("role","status");dialog.prepend(box)
+        }
+        box.textContent=msg;clearTimeout(box._timer);box._timer=setTimeout(()=>box.remove(),4500)
+      }
+
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
@@ -725,10 +745,21 @@
     const nodeId = uid();
     const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("calendar-booking-planner-sync") : null;
     let pc=null,dc=null,participant=location.hash.startsWith("#poll="),myVote=null;
+    const dateOk=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+    const timeOk=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+    const identified=rows=>Array.isArray(rows)&&rows.every(x=>typeof x?.id==="string"&&x.id)&&new Set(rows.map(x=>x.id)).size===rows.length;
+    const idsOk=xs=>xs==null||Array.isArray(xs)&&xs.every(x=>typeof x==="string");
     function validPoll(p){
-      return typeof p?.id==="string"&&Array.isArray(p.slots)&&Array.isArray(p.votes)&&
-        p.slots.every(s=>typeof s?.id==="string"&&typeof s.date==="string"&&typeof s.start==="string"&&typeof s.end==="string")&&
-        p.votes.every(v=>v&&typeof v.name==="string"&&v.choices&&typeof v.choices==="object")
+      return typeof p?.id==="string"&&!!p.id&&identified(p.slots)&&identified(p.votes)&&idsOk(p.deletedVotes)&&idsOk(p.deletedSlots)&&
+        p.slots.every(s=>dateOk(s.date)&&timeOk(s.start)&&timeOk(s.end)&&s.start<s.end)&&
+        p.votes.every(v=>typeof v.name==="string"&&v.name.trim()&&v.choices&&typeof v.choices==="object"&&!Array.isArray(v.choices)&&
+          Object.entries(v.choices).every(([id,val])=>["yes","no","maybe"].includes(val)&&(p.slots.some(s=>s.id===id)||p.deletedSlots?.includes(id))))
+    }
+    function validWorkspace(data){
+      return data&&!!(data.poll||data.events)&&(!data.poll||validPoll(data.poll))&&idsOk(data.deletedEvents)&&
+        (!data.otherPolls||identified(data.otherPolls)&&data.otherPolls.every(validPoll))&&
+        (!data.events||identified(data.events)&&data.events.every(e=>typeof e.title==="string"&&dateOk(e.date)&&
+          (!e.endDate||dateOk(e.endDate))&&(e.allDay||timeOk(e.start)&&timeOk(e.end))))
     }
     function invitation(){
       const {id,title,location:place,description,hiddenVotes,slots,votes}=state.poll;
@@ -741,7 +772,7 @@
       if(e.data?.type==="refresh"){
         const current=await dbGet("workspace");
         if(current&&Array.isArray(current.events)&&current.poll){
-          state.events=current.events;state.deletedEvents=current.deletedEvents||[];state.poll=current.poll;render()
+          state.events=current.events;state.deletedEvents=current.deletedEvents||[];state.otherPolls=current.otherPolls||[];state.poll=current.poll;render()
         }
       }else if(e.data?.type==="vote"){
         try{await receive(e.data)}catch{showToast("Antwort passt nicht zur Umfrage")}
@@ -798,7 +829,7 @@
 
     async function persist(broadcast = true) {
       if(!participant){
-        if(!await dbSet("workspace",{events:state.events,poll:state.poll,deletedEvents:state.deletedEvents}))return false;
+        if(!await dbSet("workspace",{events:state.events,poll:state.poll,deletedEvents:state.deletedEvents,otherPolls:state.otherPolls}))return false;
         document.getElementById("saveStatus").textContent="Lokal gespeichert"
       }
       if(broadcast){
@@ -811,7 +842,15 @@
       }
     }
     function mergeWorkspace(inc) {
-      if(!inc||inc.poll&&!validPoll(inc)||inc.events&&(!Array.isArray(inc.events)||inc.events.some(e=>!e||typeof e.id!=="string"||typeof e.date!=="string"||typeof e.title!=="string")))throw Error("Ungültige Kalenderdaten");
+      if(!validWorkspace(inc))throw Error("Ungültige Kalenderdaten");
+      const prior=structuredClone({events:state.events,poll:state.poll,deletedEvents:state.deletedEvents,otherPolls:state.otherPolls});
+      try{
+        const added=applyWorkspace(inc);
+        for(const other of inc.otherPolls||[])if(other.id!==state.poll.id&&!state.otherPolls.some(x=>x.id===other.id))state.otherPolls.push(other);
+        return added
+      }catch(error){Object.assign(state,prior);throw error}
+    }
+    function applyWorkspace(inc) {
       let count = 0;
       if (Array.isArray(inc.events)) {
         state.deletedEvents=[...new Set([...(state.deletedEvents||[]),...(inc.deletedEvents||[])])];
@@ -828,8 +867,13 @@
       }
       if (inc.poll && inc.poll.slots) {
         if (!state.poll || state.poll.id !== inc.poll.id) {
-          state.poll = inc.poll;
-          count++;
+          const previous=state.poll;
+          const existing=state.otherPolls.find(p=>p.id===inc.poll.id);
+          state.otherPolls=state.otherPolls.filter(p=>p.id!==inc.poll.id);
+          if(previous)state.otherPolls.push(previous);
+          state.poll=existing||structuredClone(inc.poll);
+          if(existing)applyWorkspace({poll:inc.poll});
+          myVote=null;state.draftVote={};count++;
         } else {
           const p=state.poll;
           for(const key of ["deletedSlots","deletedVotes"])p[key]=[...new Set([...(p[key]||[]),...(inc.poll[key]||[])])];
@@ -843,6 +887,7 @@
             for(const id of p.deletedSlots)delete vote.choices[id];
             if(p.deletedVotes.includes(vote.id)||!Object.keys(vote.choices).length)continue;
             const prev=p.votes.find(v=>v.id===vote.id);
+            if(!vote.updatedAt)vote.updatedAt="1970-01-01T00:00:00Z";
             acceptVote({pollId:p.id,vote});
             if(!prev||prev!==p.votes.find(v=>v.id===vote.id))count++
           }
@@ -935,7 +980,7 @@
         for (const d of days) {
           const ds = fmtDate(d);
           const slotEvs = evs.filter(e => occupiesDay(e,ds)&&(e.allDay?h===-1:h===(e.date===ds?Number((e.start||"00").slice(0,2)):0)));
-          html += '<div class="week-slot" data-date="' + ds + '" data-hour="' + pad2(Math.max(0,h)) + '">' +
+          html += '<div class="week-slot" data-date="' + ds + '" data-hour="' + (h<0?"all":pad2(h)) + '" tabindex="0" aria-label="'+ds+' · '+hh+'">' +
             slotEvs.map(e => '<div class="ev-chip ' + (CATS[e.category]?.cls || "cat-meeting") + '" data-ev="' + esc(e.id) + '">' + (e.allDay?"":esc(e.start)+"–"+esc(e.end)+" ") + esc(e.title) + '</div>').join("") +
           '</div>';
         }
@@ -944,10 +989,12 @@
       const body = document.getElementById("calendarBody");
       body.innerHTML = html;
       body.querySelectorAll(".week-slot").forEach(slot => {
+        slot.onkeydown=e=>{if(e.target===slot&&["Enter"," "].includes(e.key)){e.preventDefault();slot.click()}};
         slot.onclick = (e) => {
           const evEl = e.target.closest("[data-ev]");
           if (evEl) { e.stopPropagation(); openEventModal(evEl.dataset.ev); return; }
-          openEventModal(null, slot.dataset.date, slot.dataset.hour + ":00");
+          const all=slot.dataset.hour==="all";
+          openEventModal(null,slot.dataset.date,all?"00:00":slot.dataset.hour+":00",all);
         };
       });
     }
@@ -1011,11 +1058,13 @@
     }
 
     function exportWinnerIcs() {
+      if(participant||state.poll.hiddenVotes)return showToast("Die Leitung kann nach dem Aufdecken exportieren.");
       const best = getWinningSlot();
       if (!best) { showToast("Keine Zeitfenster vorhanden"); return; }
       const p = state.poll;
-      const yesNames = p.hiddenVotes?[]:p.votes.filter(v => v.choices[best.id] === "yes").map(v => v.name);
-      const maybeNames = p.hiddenVotes?[]:p.votes.filter(v => v.choices[best.id] === "maybe").map(v => v.name);
+      const names=document.getElementById("includeNames").checked&&!p.hiddenVotes;
+      const yesNames = !names?[]:p.votes.filter(v => v.choices[best.id] === "yes").map(v => v.name);
+      const maybeNames = !names?[]:p.votes.filter(v => v.choices[best.id] === "maybe").map(v => v.name);
       const nowStamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
       const desc = [
         p.description || "",
@@ -1047,7 +1096,16 @@
       showToast("Gewinner-Einladung als .ics exportiert!");
     }
 
+    document.getElementById("otherPolls").onchange=async e=>{
+      const idx=state.otherPolls.findIndex(x=>x.id===e.target.value);
+      if(idx<0||participant)return;
+      [state.poll,state.otherPolls[idx]]=[state.otherPolls[idx],state.poll];
+      state.draftVote={};myVote=null;await persist();render()
+    };
     function renderPoll() {
+      const other=document.getElementById("otherPolls");
+      document.getElementById("otherPollLabel").hidden=participant||!state.otherPolls?.length;
+      other.replaceChildren(...[state.poll,...(participant?[]:state.otherPolls||[])].map(p=>new Option(p.title+" · "+p.id.slice(-6),p.id)));
       const p = state.poll;
       document.getElementById("btnAddVoter").disabled=!p.slots.length;
       document.getElementById("btnCopyVoteLink").disabled=!p.slots.length;
@@ -1057,6 +1115,10 @@
       document.getElementById("pollLocation").value = p.location || "";
       document.getElementById("pollDesc").value = p.description || "";
       document.getElementById("chkHiddenVotes").checked = Boolean(p.hiddenVotes);
+      document.getElementById("winnerPrivacy").hidden=participant||p.hiddenVotes;
+      const consent=document.getElementById("includeNames");
+      if(consent.dataset.poll!==p.id||p.hiddenVotes)consent.checked=false;
+      consent.dataset.poll=p.id;
       document.getElementById("btnRevealVotes").hidden = participant||!p.hiddenVotes;
       document.getElementById("pollViewTitle").textContent = p.title || "Terminfindung";
       document.getElementById("pollViewMeta").textContent = (p.location ? "Ort: " + p.location + " · " : "") + (p.description || "");
@@ -1158,16 +1220,25 @@
       if (state.view === "day") renderDay();
     }
 
-    function openEventModal(id, defaultDate, defaultStart) {
+    function timeInputs(){
+      const allDay=document.getElementById("allDay").checked;
+      for(const id of ["evStart","evEnd"])document.getElementById(id).disabled=allDay
+    }
+    document.getElementById("allDay").onchange=timeInputs;
+    function openEventModal(id, defaultDate, defaultStart,fullDay=false) {
       const dlg = document.getElementById("eventDialog");
       const ev = id ? state.events.find(e => e.id === id) : null;
-      document.getElementById("allDay").checked=!!ev?.allDay;document.getElementById("endDate").value=ev?.endDate||"";
+      document.getElementById("allDay").checked=ev?!!ev.allDay:fullDay;timeInputs();document.getElementById("endDate").value=ev?.endDate||"";
       document.getElementById("evDlgTitle").textContent = ev ? "Termin bearbeiten" : "Neuer Termin";
       document.getElementById("evId").value = ev ? ev.id : "";
       document.getElementById("evTitle").value = ev ? ev.title : "";
       document.getElementById("evDate").value = ev ? ev.date : (defaultDate || fmtDate(state.cursor));
       document.getElementById("evStart").value = ev ? ev.start : (defaultStart || "09:00");
-      document.getElementById("evEnd").value = ev ? ev.end : (defaultStart ? pad2(Math.min(23, Number(defaultStart.slice(0,2)) + 1)) + ":00" : "10:00");
+      document.getElementById("evEnd").value = ev ? ev.end : (defaultStart ? pad2((Number(defaultStart.slice(0,2))+1)%24) + ":00" : "10:00");
+      if(!ev&&(fullDay||defaultStart==="23:00")){
+        document.getElementById("endDate").value=fmtDate(addDays(parseDate(defaultDate),1));
+        if(fullDay)document.getElementById("evEnd").value="00:00"
+      }
       document.getElementById("evCat").value = ev ? ev.category : "meeting";
       document.getElementById("evLoc").value = ev ? (ev.location || "") : "";
       document.getElementById("evAtt").value = ev ? (ev.attendees || "") : "";
@@ -1362,7 +1433,7 @@
         end: best.end,
         category: "meeting",
         location: state.poll.location || "",
-        attendees: state.poll.votes.filter(v => ["yes","maybe"].includes(v.choices[best.id])).map(v => v.name).join(", "),
+        attendees: !document.getElementById("includeNames").checked?"":state.poll.votes.filter(v => ["yes","maybe"].includes(v.choices[best.id])).map(v => v.name).join(", "),
         notes: state.poll.description || "",
         updatedAt: new Date().toISOString()
       });
@@ -1422,7 +1493,7 @@
       } catch { showToast("Ungültiger Antwort-Code (#vote=)"); }
     };
     document.getElementById("btnCopyPollHash").onclick = () => copyHash("poll", { poll: invitation() });
-    document.getElementById("btnCopySnapHash").onclick = () => copyHash("snapshot", { events: state.events, poll: state.poll, deletedEvents:state.deletedEvents });
+    document.getElementById("btnCopySnapHash").onclick = () => copyHash("snapshot", { events: state.events, poll: state.poll, deletedEvents:state.deletedEvents,otherPolls:state.otherPolls });
 
     document.getElementById("btnCollab").onclick = () => document.getElementById("collabDialog").showModal();
     document.getElementById("btnIO").onclick = () => document.getElementById("ioDialog").showModal();
@@ -1431,7 +1502,7 @@
     document.getElementById("btnExportIcs").onclick = exportIcs;
     document.getElementById("btnExportJson").onclick = () => {
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ events: state.events, poll: state.poll, deletedEvents:state.deletedEvents }, null, 2)], { type: "application/json" }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ events: state.events, poll: state.poll, deletedEvents:state.deletedEvents,otherPolls:state.otherPolls }, null, 2)], { type: "application/json" }));
       a.download = "terminplaner-backup.json";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1500);
@@ -1449,7 +1520,7 @@
     };
     document.getElementById("btnMergeJson").onclick = async () => {
       const f = document.getElementById("jsonFileInput").files[0];
-      if (!f) return;
+      if(!f)return showToast("Bitte eine JSON-Datei wählen.");
       try {
         const added = mergeWorkspace(JSON.parse(await f.text()));
         await persist();
@@ -1460,13 +1531,13 @@
     };
     document.getElementById("btnReplaceJson").onclick = async () => {
       const f = document.getElementById("jsonFileInput").files[0];
-      if (!f) return;
+      if(!f)return showToast("Bitte eine JSON-Datei wählen.");
       try {
         const d = JSON.parse(await f.text());
-        if(!Array.isArray(d.events)||!d.events.every(x=>typeof x.id==="string"&&typeof x.title==="string"&&typeof x.date==="string")||!validPoll(d.poll))throw Error();
+        if(!validWorkspace(d)||!Array.isArray(d.events)||!d.events.every(x=>typeof x.id==="string"&&typeof x.title==="string"&&typeof x.date==="string")||!validPoll(d.poll))throw Error();
         if(!confirm("Kalender und laufende Abstimmung ersetzen?"))return;
-        const old={events:state.events,poll:state.poll,deletedEvents:state.deletedEvents};
-        try{state.events=d.events;state.deletedEvents=d.deletedEvents||[];state.poll=d.poll;render()}catch(error){Object.assign(state,old);render();throw error}
+        const old={events:state.events,poll:state.poll,deletedEvents:state.deletedEvents,otherPolls:state.otherPolls};
+        try{state.events=d.events;state.deletedEvents=d.deletedEvents||[];state.otherPolls=d.otherPolls||[];state.poll=d.poll;render()}catch(error){Object.assign(state,old);render();throw error}
         await persist();
         document.getElementById("ioDialog").close();
         render();
@@ -1539,7 +1610,7 @@
       const hash = location.hash || "";
       const saved = participant?null:await dbGet("workspace");
       const base = (saved && Array.isArray(saved.events)) ? saved : makeSampleData();
-      state.events = participant?[]:base.events;state.deletedEvents=participant?[]:base.deletedEvents||[];
+      state.events = participant?[]:base.events;state.deletedEvents=participant?[]:base.deletedEvents||[];state.otherPolls=participant?[]:base.otherPolls||[];
       state.poll = participant?{id:"",title:"Ungültige Einladung",slots:[],votes:[]}:base.poll || makeSampleData().poll;
 
       if (hash.startsWith("#vote=")) {
@@ -1583,8 +1654,8 @@
         const registered=typeof window.toolManager?.registerTool==='function'
           ? window.toolManager.registerTool({name,naturalLanguageProperties:{...props,title:description},execute})
           : document.modelContext?.registerTool?.({name,...props,execute});
-        Promise.resolve(registered).catch(()=>console.warn('Werkzeug nicht verfügbar',name))
-      } catch {console.warn('Werkzeug nicht verfügbar',name)}
+        Promise.resolve(registered).catch(()=>showToast("Browser-Werkzeug nicht verfügbar · "+name))
+      } catch {showToast("Browser-Werkzeug nicht verfügbar · "+name)}
     };
     register('get_poll_summary','Anzahl der Termine und Terminoptionen ohne Stimmen',async(input={})=>{return {events:state.events.length,slots:state.poll?.slots?.length||0}});
   })();
@@ -1601,6 +1672,18 @@
         else if(!el.hasAttribute('tabindex')){el.tabIndex=0;el.dataset.keyClick='';}
       }
     };
+    for(const b of document.querySelectorAll("button[data-file]")){
+      const field=document.getElementById(b.dataset.file);
+      b.onclick=()=>{field.value="";field.click()};
+      field.addEventListener("cancel",()=>b.focus())
+    }
+    const hint=e=>{
+      const b=e.target.closest?.("button[aria-label]:not([title])");
+      if(b&&b.innerText.trim().length<4)b.title=b.getAttribute("aria-label")
+    };
+    document.addEventListener("focusin",hint);
+    document.addEventListener("pointerover",hint);
+    document.addEventListener("close",e=>e.target.querySelector?.(".dialog-notice")?.remove(),true);
     prepare(document);
     new MutationObserver(rs=>{if(rs.some(r=>[...r.addedNodes].some(n=>n.nodeType===1)))prepare(document)}).observe(document.body,{subtree:true,childList:true});
     document.addEventListener('keydown',e=>{
