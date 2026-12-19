@@ -575,24 +575,58 @@
         req.onerror = () => rej(req.error);
       });
     }
-    async function dbGet(k) {
-      try {
-        const db = await openDB();
-        return await new Promise((res, rej) => {
-          const r = db.transaction("kv", "readonly").objectStore("kv").get(k);
-          r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-        });
-      } catch { try { return JSON.parse(localStorage.getItem(DB_NAME + ":" + k) || "null"); } catch { return null; } }
+    let writeFailed=false;
+    function writeResult(ok){
+      writeFailed=!ok;
+      let el=document.getElementById("writeProblem");
+      if(ok){el?.remove();return true}
+      const status=document.getElementById("saveStatus");
+      if(status){status.className="pill";status.textContent="Nicht gespeichert"}
+      if(!el){
+        el=document.createElement("div");el.id="writeProblem";el.setAttribute("role","alert");
+        el.style.cssText="padding:10px 16px;background:#711c3b;color:white;overflow-wrap:anywhere";
+        el.textContent="Speichern fehlgeschlagen. Diesen Tab offen lassen und die Daten vor dem Schließen sichern.";
+        document.body.prepend(el)
+      }
+      return false
     }
-    async function dbSet(k, v) {
-      try {
-        const db = await openDB();
-        await new Promise((res, rej) => {
-          const tx = db.transaction("kv", "readwrite");
-          tx.objectStore("kv").put(v, k);
-          tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    window.addEventListener("beforeunload",e=>{if(writeFailed){e.preventDefault();e.returnValue=""}});
+    async function dbSet(key,data){
+      const backup=DB_NAME+":"+key,recovery=backup+":recovery";
+      let db,old;
+      try{old=localStorage.getItem(recovery)}catch{}
+      try{
+        db=await openDB();
+        await new Promise((resolve,reject)=>{
+          const tx=db.transaction("kv","readwrite");
+          tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(tx.error);
+          tx.objectStore("kv").put(data,key)
         });
-      } catch { try { localStorage.setItem(DB_NAME + ":" + k, JSON.stringify(v)); } catch {} }
+        try{if(old&&localStorage.getItem(recovery)===old)localStorage.removeItem(recovery)}catch{}
+        return writeResult(true)
+      }catch{
+        try{
+          localStorage.setItem(recovery,JSON.stringify(data));
+          return writeResult(true)
+        }catch{return writeResult(false)}
+      }finally{db?.close()}
+    }
+    async function dbGet(key){
+      const backup=DB_NAME+":"+key;
+      try{
+        const pending=localStorage.getItem(backup+":recovery");
+        if(pending!==null)return JSON.parse(pending)
+      }catch{}
+      let db;
+      try{
+        db=await openDB();
+        const value=await new Promise((resolve,reject)=>{
+          const r=db.transaction("kv","readonly").objectStore("kv").get(key);
+          r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
+        });
+        if(value!=null)return value
+      }catch{}finally{db?.close()}
+      try{return JSON.parse(localStorage.getItem(backup))}catch{return null}
     }
 
     // Compression for URL Hash
@@ -672,6 +706,11 @@
     const nodeId = uid();
     const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("calendar-booking-planner-sync") : null;
     let pc=null,dc=null,participant=location.hash.startsWith("#poll="),myVote=null;
+    function validPoll(p){
+      return typeof p?.id==="string"&&Array.isArray(p.slots)&&Array.isArray(p.votes)&&
+        p.slots.every(s=>typeof s?.id==="string"&&typeof s.date==="string"&&typeof s.start==="string"&&typeof s.end==="string")&&
+        p.votes.every(v=>v&&typeof v.name==="string"&&v.choices&&typeof v.choices==="object")
+    }
     function invitation(){
       const {id,title,location:place,description,hiddenVotes,slots,votes}=state.poll;
       return {id,title,location:place,description,hiddenVotes,slots,votes:hiddenVotes?[]:votes}
@@ -699,7 +738,7 @@
     }
     async function receive(msg){
       if(!msg||msg.from===nodeId)return;
-      if(participant&&msg.type==="poll"&&Array.isArray(msg.poll?.slots)&&Array.isArray(msg.poll.votes)){
+      if(participant&&msg.type==="poll"&&validPoll(msg.poll)){
         if(location.hash.startsWith("#poll=")&&msg.poll.id!==state.poll.id)return;
         state.poll={...msg.poll,votes:msg.poll.hiddenVotes?[]:msg.poll.votes};state.view="poll";render()
       }else if(!participant&&msg.type==="vote"&&msg.vote){
@@ -708,7 +747,10 @@
     }
 
     async function persist(broadcast = true) {
-      if(!participant)await dbSet("workspace",{events:state.events,poll:state.poll});
+      if(!participant){
+        if(!await dbSet("workspace",{events:state.events,poll:state.poll}))return false;
+        document.getElementById("saveStatus").textContent="Lokal gespeichert"
+      }
       if(broadcast){
         const msg=packet();
         if(!participant){
@@ -719,6 +761,7 @@
       }
     }
     function mergeWorkspace(inc) {
+      if(!inc||inc.poll&&!validPoll(inc)||inc.events&&(!Array.isArray(inc.events)||inc.events.some(e=>!e||typeof e.id!=="string"||typeof e.date!=="string"||typeof e.title!=="string")))throw Error("Ungültige Kalenderdaten");
       let count = 0;
       if (Array.isArray(inc.events)) {
         const byId = new Map(state.events.map(e => [e.id, e]));
@@ -1038,7 +1081,7 @@
     }
 
     function render() {
-      if(participant){state.view="poll";document.querySelectorAll("nav.tabs,#btnNewEvent,.poll-grid > :first-child,#btnBookWinner,#btnExportWinnerIcs,#btnRevealVotes,#btnIO").forEach(x=>x.hidden=true)}
+      if(participant){document.getElementById("saveStatus").textContent="Gast · keine lokale Speicherung";state.view="poll";document.querySelectorAll("nav.tabs,#btnNewEvent,.poll-grid > :first-child,#btnBookWinner,#btnExportWinnerIcs,#btnRevealVotes,#btnIO").forEach(x=>x.hidden=true)}
       const isPoll = state.view === "poll";
       document.getElementById("view-calendar").hidden = isPoll;
       document.getElementById("view-poll").hidden = !isPoll;
@@ -1216,7 +1259,8 @@
       const date = document.getElementById("newSlotDate").value;
       const start = document.getElementById("newSlotStart").value;
       const end = document.getElementById("newSlotEnd").value;
-      if (!date || !start || !end) { showToast("Bitte Datum und Zeiten angeben"); return; }
+      if (!date || !start || !end||end<=start)return showToast("Ende muss nach dem Beginn liegen");
+      if(state.poll.slots.some(s=>s.date===date&&s.start===start&&s.end===end))return showToast("Zeitfenster schon vorhanden");
       state.poll.slots.push({ id: "sl-" + uid().slice(0, 6), date, start, end });
       await persist();
       renderPoll();
@@ -1229,11 +1273,13 @@
       for (const sl of state.poll.slots) choices[sl.id] = state.draftVote[sl.id] || "yes";
       myVote={id:myVote?.name===name?myVote.id:uid(),name,choices,updatedAt:new Date().toISOString()};
       if(!participant)acceptVote({pollId:state.poll.id,vote:myVote});
-      document.getElementById("voterName").value = "";
-      state.draftVote = {};
+      if(!participant){
+        document.getElementById("voterName").value="";
+        state.draftVote={}
+      }
       await persist();
       renderPoll();
-      showToast("Stimme eingetragen");
+      showToast(participant?"Stimme erfasst. Ohne Live-Host bitte den Antwort-Link zurücksenden.":"Stimme eingetragen");
     };
     document.getElementById("btnBookWinner").onclick = async () => {
       if (!state.poll.slots.length) return;
@@ -1280,6 +1326,7 @@
     document.getElementById("btnSharePoll").onclick = () => copyHash("poll", { poll: invitation() });
     document.getElementById("btnCopyVoteLink").onclick = async () => {
       const name = document.getElementById("voterName").value.trim();
+      if(!name&&myVote)return copyHash("vote",{pollId:state.poll.id,vote:myVote});
       if (!name) { showToast("Bitte zuerst deinen Namen eingeben"); return; }
       const choices = {};
       for (const sl of state.poll.slots) choices[sl.id] = state.draftVote[sl.id] || "yes";
@@ -1350,8 +1397,10 @@
       if (!f) return;
       try {
         const d = JSON.parse(await f.text());
-        if (Array.isArray(d.events)) state.events = d.events;
-        if (d.poll) state.poll = d.poll;
+        if(!Array.isArray(d.events)||!d.events.every(x=>typeof x.id==="string"&&typeof x.title==="string"&&typeof x.date==="string")||!validPoll(d.poll))throw Error();
+        if(!confirm("Kalender und laufende Abstimmung ersetzen?"))return;
+        const old={events:state.events,poll:state.poll};
+        try{state.events=d.events;state.poll=d.poll;render()}catch(error){Object.assign(state,old);render();throw error}
         await persist();
         document.getElementById("ioDialog").close();
         render();
@@ -1440,7 +1489,7 @@
         try {
           const data = await decompressJson(hash.split("=")[1]);
           if(participant){
-            if(!data.poll?.id||!Array.isArray(data.poll.slots)||!Array.isArray(data.poll.votes))throw Error();
+            if(!validPoll(data.poll))throw Error();
             state.events=[];state.poll=data.poll;if(state.poll.hiddenVotes)state.poll.votes=[]
           }else if(confirm("Snapshot lokal zusammenführen?")){mergeWorkspace(data);await persist(false)}
           if (hash.startsWith("#poll=")) { state.view = "poll"; const b = document.getElementById("pollModeBanner"); b.hidden = false; b.textContent = "Geteilte Terminumfrage geladen: Gib unten deinen Namen & deine Verfügbarkeit ein und klicke auf „Antwort-Link kopieren (#vote=)“, um deine Stimme zurückzusenden."; }
