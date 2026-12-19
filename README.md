@@ -8,6 +8,8 @@ Ein Klick in der Wochenansicht legt einen Ganztagstermin oder einen einstündige
 
 Parallele Terminänderungen werden abgeglichen. Bei abweichenden Umfragefassungen werden Titel, Wahl und Termin zusammen ausgewählt. Lange Kalenderzeilen werden nach spätestens 75 UTF-8-Bytes gefaltet. In der kompakten Monatsansicht öffnet ein Tag seine Terminliste. Vor dem Löschen eines Termins, einer Stimme oder eines Zeitfensters erscheint eine Rückfrage.
 
+Die Einladung benennt den enthaltenen Umfragestand. Nach dem Buchen erscheinen Datum und Uhrzeit der gewählten Option.
+
 ## Lokal öffnen
 
 Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.
