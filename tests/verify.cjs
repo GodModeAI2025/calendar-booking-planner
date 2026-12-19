@@ -115,6 +115,13 @@ async function main(engine){
      document.documentElement.scrollWidth<=innerWidth+1))
   }
  }
+ await narrow.setViewportSize({width:320,height:820})
+ await narrow.click('[data-view=poll]')
+ assert.ok(await narrow.evaluate(()=>{
+   const btn=document.querySelector('#btnMergeVoteCode')
+   btn.style.fontSize='20px'
+   return btn.scrollWidth<=btn.clientWidth&&document.documentElement.scrollWidth<=innerWidth
+ }))
  await narrow.context().close()
  await p.setViewportSize({width:320,height:840})
  assert.ok(await p.evaluate(()=>{
