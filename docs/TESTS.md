@@ -29,3 +29,9 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 Die WebMCP-Registrierung beschreibt Eingabe und Ausgabe. Testdoubles prüfen beide API-Profile, Vorrang bei gleichzeitiger Verfügbarkeit und Betrieb ohne Schnittstelle. Tabellen lassen sich lokal horizontal bewegen und bekommen ausreichend breite Zellen. Teilnehmerkennung und Stimmkennung unterscheiden Personen auch bei gleichem Namen. Namen werden nicht als Schlüssel benutzt. Das Übertragen eines Antwortlinks ersetzt keine Authentifizierung.
 
 Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
+
+## Kalender-Backups und Tageswechsel zuverlässig übernehmen
+
+Ein Klick in der Wochenansicht legt einen Ganztagstermin oder einen einstündigen Termin an. Um 23 Uhr endet dieser am Folgetag. Ein JSON-Backup lässt sich mehrfach zusammenführen. Der Siegerexport enthält Namen nur nach ausdrücklicher Auswahl. Die Kennung einer Person gilt im jeweiligen Tab. Die Abstimmung bietet keine verifizierte Identität. Die Bedienung mit Tastatur und kleinen Bildschirmen wird durch angepasste Beschriftungen und Rückmeldungen unterstützt.
+
+Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
