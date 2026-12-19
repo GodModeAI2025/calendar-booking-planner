@@ -249,7 +249,25 @@
 .ev-chip{max-width:100%}
 .week-wrap{max-height:70dvh}
 .week-head{position:sticky;top:0;z-index:1}
-</style>
+
+    @media screen {
+      .table-scroll,#rxTableWrap,#pollTableWrap,#respTableWrap {
+        overflow:auto;max-inline-size:100%;min-inline-size:0;overscroll-behavior-inline:contain;
+      }
+      :is(.table-scroll,#rxTableWrap,#pollTableWrap,#respTableWrap) table {
+        table-layout:auto;min-width:max-content;overflow-wrap:normal;word-break:normal;
+      }
+      :is(.table-scroll,#rxTableWrap,#pollTableWrap,#respTableWrap) :is(td,th) {
+        min-width:6em;max-width:28em;overflow-wrap:break-word;word-break:normal;
+      }
+    }
+    @media screen and (max-width:650px){
+      .form-grid{grid-template-columns:minmax(0,1fr)}
+      .form-grid>*{min-width:0}
+      .form-grid .full{grid-column:1/-1}
+      .dlg-foot,.dlg-head{flex-wrap:wrap;gap:8px}
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -342,7 +360,7 @@
               <label class="lbl" for="voteCodeInput">Antwort-Link / #vote-Code vom Gast einfügen</label>
               <div style="display:flex;gap:6px">
                 <input id="voteCodeInput" type="text" class="mono" placeholder="#vote=... oder kompletten Link einfügen">
-                <button type="button" id="btnMergeVoteCode" class="btn-pale btn-sm" style="white-space:nowrap">Mergen</button>
+                <button type="button" id="btnMergeVoteCode" class="btn-pale btn-sm" style="white-space:nowrap">Antwort übernehmen</button>
               </div>
             </div>
           </div>
@@ -362,7 +380,7 @@
           </div>
 
           <div id="winnerBanner" class="notice ok" hidden></div>
-          <div id="pollTableWrap" style="overflow-x:auto"></div>
+          <div id="pollTableWrap" role="region" tabindex="0" aria-label="Umfrageergebnisse · horizontal blättern" style="overflow-x:auto"></div>
 
           <div class="card" style="box-shadow:none;background:var(--bg)">
             <strong>Eigene Verfügbarkeit abgeben (Ja / Wenn's sein muss / Nein)</strong>
@@ -374,6 +392,7 @@
               </div>
               <div style="flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap">
                 <button type="button" id="btnAddVoter" class="btn-primary">Stimme speichern</button>
+                <button type="button" class="btn-pale" id="newVoter" hidden>Weitere Person</button>
                 <button type="button" id="btnCopyVoteLink" class="btn-pale">Antwort-Link kopieren (#vote=)</button>
               </div>
             </div>
@@ -674,7 +693,7 @@
           { id: "ev-6", title: "Zahnarzt-Kontrolle", date: d(-1), start: "17:00", end: "17:45", category: "private", location: "Innenstadt", attendees: "", notes: "", updatedAt: nowIso }
         ],
         poll: {
-          id: "poll-q1-kickoff",
+          id: "poll-"+uid(),
           title: "Terminfindung: Q1 Kickoff-Workshop",
           description: "Bitte wähle alle Zeitfenster aus, die dir gut passen.",
           location: "Raum Karlsruhe 3.OG / Hybrid",
@@ -713,7 +732,8 @@
     }
     function invitation(){
       const {id,title,location:place,description,hiddenVotes,slots,votes}=state.poll;
-      return {id,title,location:place,description,hiddenVotes,slots,votes:hiddenVotes?[]:votes}
+      const publicVotes=hiddenVotes?[]:votes.map(({name,choices},i)=>({id:"row-"+i,name,choices}));
+      return {id,title,location:place,description,hiddenVotes,slots,votes:publicVotes}
     }
     const hosts=("BroadcastChannel" in window)?new BroadcastChannel("calendar-booking-planner-hosts"):null;
     if(hosts)hosts.onmessage=async e=>{
@@ -721,7 +741,7 @@
       if(e.data?.type==="refresh"){
         const current=await dbGet("workspace");
         if(current&&Array.isArray(current.events)&&current.poll){
-          state.events=current.events;state.poll=current.poll;render()
+          state.events=current.events;state.deletedEvents=current.deletedEvents||[];state.poll=current.poll;render()
         }
       }else if(e.data?.type==="vote"){
         try{await receive(e.data)}catch{showToast("Antwort passt nicht zur Umfrage")}
@@ -730,16 +750,46 @@
     function packet(){
       return participant?{from:nodeId,type:"vote",pollId:state.poll.id,vote:myVote}:{from:nodeId,type:"poll",poll:invitation()}
     }
+    // Anzeigenamen sind nicht eindeutig. Pro Tab und Umfrage nur die
+    // zufälligen Kennungen behalten, keine Namen oder Antworten speichern.
+    const voteKey=()=>"calendar-booking-planner:participant:"+state.poll.id;
+    function createVote(name,choices,newPerson=false){
+      let prior=myVote?.pollId===state.poll.id?myVote:null;
+      if(!prior&&participant)try{prior=JSON.parse(sessionStorage.getItem(voteKey()))}catch{}
+      if(newPerson||!prior?.participantId)prior={id:"v-"+uid(),participantId:uid()};
+      const {id,participantId}=prior;
+      const updatedAt=new Date(Math.max(Date.now(),(Date.parse(prior.updatedAt)||0)+1)).toISOString();
+      if(participant)try{sessionStorage.setItem(voteKey(),JSON.stringify({id,participantId,updatedAt}))}catch{}
+      return {id,participantId,pollId:state.poll.id,name,choices,updatedAt}
+    }
+    document.getElementById("newVoter").onclick=()=>{
+      if(!confirm("Weitere Person beginnen? Die bisherige Stimme bleibt bestehen."))return;
+      try{sessionStorage.removeItem(voteKey())}catch{}
+      myVote=null;state.draftVote={};const input=document.getElementById("voterName");
+      input.value="";renderPoll();input.focus()
+    };
     function acceptVote({pollId,vote:v}){
       if(pollId!==state.poll.id||!v||typeof v.id!=="string"||!v.name?.trim()||!v.choices||!Number.isFinite(Date.parse(v.updatedAt))||Object.entries(v.choices).some(([k,x])=>!["yes","no","maybe"].includes(x)||!state.poll.slots.some(s=>s.id===k)))throw Error("Stimme passt nicht zur Umfrage");
-      const list=state.poll.votes,i=list.findIndex(x=>x.id===v.id||x.name.trim().toLowerCase()===v.name.trim().toLowerCase());
-      if(i<0)list.push(v);else if(Date.parse(v.updatedAt)>=Date.parse(list[i].updatedAt))list[i]={...v,id:list[i].id};
+      const poll=state.poll,list=poll.votes;
+      if(!v.id||v.pollId&&v.pollId!==pollId||!Object.keys(v.choices).length||
+         v.participantId!=null&&typeof v.participantId!=="string"||poll.deletedVotes?.includes(v.id))
+        throw Error("Ungültige oder entfernte Stimme");
+      const i=list.findIndex(x=>x.id===v.id);
+      if(v.participantId&&list.some(x=>x.participantId===v.participantId&&x.id!==v.id))
+        throw Error("Abweichende Stimmkennung");
+      if(i<0)list.push(structuredClone(v));
+      else {
+        const old=list[i];
+        if(old.participantId&&old.participantId!==v.participantId)throw Error("Abweichende Teilnehmerkennung");
+        if(Date.parse(v.updatedAt)>(Date.parse(old.updatedAt)||0))list[i]=structuredClone(v)
+      }
       return v.name
     }
     async function receive(msg){
       if(!msg||msg.from===nodeId)return;
       if(participant&&msg.type==="poll"&&validPoll(msg.poll)){
         if(location.hash.startsWith("#poll=")&&msg.poll.id!==state.poll.id)return;
+        if(state.poll.id!==msg.poll.id){myVote=null;state.draftVote={}}
         state.poll={...msg.poll,votes:msg.poll.hiddenVotes?[]:msg.poll.votes};state.view="poll";render()
       }else if(!participant&&msg.type==="vote"&&msg.vote){
         acceptVote(msg);await persist();render()
@@ -748,7 +798,7 @@
 
     async function persist(broadcast = true) {
       if(!participant){
-        if(!await dbSet("workspace",{events:state.events,poll:state.poll}))return false;
+        if(!await dbSet("workspace",{events:state.events,poll:state.poll,deletedEvents:state.deletedEvents}))return false;
         document.getElementById("saveStatus").textContent="Lokal gespeichert"
       }
       if(broadcast){
@@ -764,9 +814,10 @@
       if(!inc||inc.poll&&!validPoll(inc)||inc.events&&(!Array.isArray(inc.events)||inc.events.some(e=>!e||typeof e.id!=="string"||typeof e.date!=="string"||typeof e.title!=="string")))throw Error("Ungültige Kalenderdaten");
       let count = 0;
       if (Array.isArray(inc.events)) {
-        const byId = new Map(state.events.map(e => [e.id, e]));
+        state.deletedEvents=[...new Set([...(state.deletedEvents||[]),...(inc.deletedEvents||[])])];
+        const byId = new Map(state.events.filter(x=>!state.deletedEvents.includes(x.id)).map(e => [e.id, e]));
         for (const ev of inc.events) {
-          if (!ev || !ev.id) continue;
+          if (!ev || !ev.id||state.deletedEvents.includes(ev.id)) continue;
           const prev = byId.get(ev.id);
           if (!prev || new Date(ev.updatedAt || 0) > new Date(prev.updatedAt || 0)) {
             byId.set(ev.id, ev);
@@ -780,14 +831,21 @@
           state.poll = inc.poll;
           count++;
         } else {
-          const slotIds = new Set(state.poll.slots.map(s => s.id));
-          for (const sl of inc.poll.slots) { if (!slotIds.has(sl.id)) { state.poll.slots.push(sl); count++; } }
-          const vById = new Map(state.poll.votes.map(v => [v.id, v]));
-          for (const v of (inc.poll.votes || [])) {
-            const prev = vById.get(v.id);
-            if (!prev || new Date(v.updatedAt || 0) > new Date(prev.updatedAt || 0)) { vById.set(v.id, v); count++; }
+          const p=state.poll;
+          for(const key of ["deletedSlots","deletedVotes"])p[key]=[...new Set([...(p[key]||[]),...(inc.poll[key]||[])])];
+          p.slots=p.slots.filter(x=>!p.deletedSlots.includes(x.id));
+          p.votes=p.votes.filter(x=>!p.deletedVotes.includes(x.id));
+          for(const slot of inc.poll.slots)if(!p.deletedSlots.includes(slot.id)&&!p.slots.some(s=>s.id===slot.id)){
+            p.slots.push(slot);count++
           }
-          state.poll.votes = [...vById.values()];
+          for(const row of inc.poll.votes){
+            const vote=structuredClone(row);
+            for(const id of p.deletedSlots)delete vote.choices[id];
+            if(p.deletedVotes.includes(vote.id)||!Object.keys(vote.choices).length)continue;
+            const prev=p.votes.find(v=>v.id===vote.id);
+            acceptVote({pollId:p.id,vote});
+            if(!prev||prev!==p.votes.find(v=>v.id===vote.id))count++
+          }
         }
       }
       return count;
@@ -991,6 +1049,10 @@
 
     function renderPoll() {
       const p = state.poll;
+      document.getElementById("btnAddVoter").disabled=!p.slots.length;
+      document.getElementById("btnCopyVoteLink").disabled=!p.slots.length;
+      document.getElementById("newVoter").hidden=!participant||!myVote;
+      document.getElementById("btnAddVoter").textContent=participant&&myVote?"Stimme aktualisieren":"Stimme speichern";
       document.getElementById("pollTitle").value = p.title || "";
       document.getElementById("pollLocation").value = p.location || "";
       document.getElementById("pollDesc").value = p.description || "";
@@ -1045,10 +1107,13 @@
           ).join("") + '</tbody></table>';
 
         wrap.querySelectorAll("[data-del-slot]").forEach(b => b.onclick = async () => {
+          (p.deletedSlots??=[]).push(b.dataset.delSlot);
+          for(const row of p.votes)delete row.choices[b.dataset.delSlot];
           p.slots = p.slots.filter(s => s.id !== b.dataset.delSlot);
           await persist(); renderPoll();
         });
         wrap.querySelectorAll("[data-del-vote]").forEach(b => b.onclick = async () => {
+          (p.deletedVotes??=[]).push(b.dataset.delVote);
           p.votes = p.votes.filter(v => v.id !== b.dataset.delVote);
           await persist(); renderPoll();
         });
@@ -1081,7 +1146,7 @@
     }
 
     function render() {
-      if(participant){document.getElementById("saveStatus").textContent="Gast · keine lokale Speicherung";state.view="poll";document.querySelectorAll("nav.tabs,#btnNewEvent,.poll-grid > :first-child,#btnBookWinner,#btnExportWinnerIcs,#btnRevealVotes,#btnIO").forEach(x=>x.hidden=true)}
+      if(participant){document.getElementById("saveStatus").textContent="Gast · Kennung nur für diesen Tab";state.view="poll";document.querySelectorAll("nav.tabs,#btnNewEvent,.poll-grid > :first-child,#btnBookWinner,#btnExportWinnerIcs,#btnRevealVotes,#btnIO").forEach(x=>x.hidden=true)}
       const isPoll = state.view === "poll";
       document.getElementById("view-calendar").hidden = isPoll;
       document.getElementById("view-poll").hidden = !isPoll;
@@ -1140,6 +1205,7 @@
 
     document.getElementById("btnDelEvent").onclick = async () => {
       const id = document.getElementById("evId").value;
+      (state.deletedEvents??=[]).push(id);
       state.events = state.events.filter(x => x.id !== id);
       await persist();
       document.getElementById("eventDialog").close();
@@ -1271,7 +1337,7 @@
       if (!name) { showToast("Bitte deinen Namen eingeben"); return; }
       const choices = {};
       for (const sl of state.poll.slots) choices[sl.id] = state.draftVote[sl.id] || "yes";
-      myVote={id:myVote?.name===name?myVote.id:uid(),name,choices,updatedAt:new Date().toISOString()};
+      myVote=createVote(name,choices,!participant);
       if(!participant)acceptVote({pollId:state.poll.id,vote:myVote});
       if(!participant){
         document.getElementById("voterName").value="";
@@ -1286,6 +1352,7 @@
       const scores = computeSlotScores();
       const best=getWinningSlot();if(!best)return;
       const id=best.id+"-"+state.poll.id;
+      state.deletedEvents=(state.deletedEvents||[]).filter(x=>x!==id);
       state.events=state.events.filter(x=>x.id!==id&&x.pollId!==state.poll.id);
       state.events.push({
         id,pollId:state.poll.id,
@@ -1326,12 +1393,11 @@
     document.getElementById("btnSharePoll").onclick = () => copyHash("poll", { poll: invitation() });
     document.getElementById("btnCopyVoteLink").onclick = async () => {
       const name = document.getElementById("voterName").value.trim();
-      if(!name&&myVote)return copyHash("vote",{pollId:state.poll.id,vote:myVote});
+      if(!name&&myVote?.pollId===state.poll.id)return copyHash("vote",{pollId:state.poll.id,vote:myVote});
       if (!name) { showToast("Bitte zuerst deinen Namen eingeben"); return; }
       const choices = {};
       for (const sl of state.poll.slots) choices[sl.id] = state.draftVote[sl.id] || "yes";
-      const voteObj = { id: "v-" + uid().slice(0, 10), name, choices, updatedAt: new Date().toISOString() };
-      if(myVote?.name===name)voteObj.id=myVote.id;myVote=voteObj;
+      const voteObj=createVote(name,choices,!participant&&myVote?.name!==name);myVote=voteObj;
       if(!participant)acceptVote({pollId:state.poll.id,vote:voteObj});
       await persist();
       renderPoll();
@@ -1356,7 +1422,7 @@
       } catch { showToast("Ungültiger Antwort-Code (#vote=)"); }
     };
     document.getElementById("btnCopyPollHash").onclick = () => copyHash("poll", { poll: invitation() });
-    document.getElementById("btnCopySnapHash").onclick = () => copyHash("snapshot", { events: state.events, poll: state.poll });
+    document.getElementById("btnCopySnapHash").onclick = () => copyHash("snapshot", { events: state.events, poll: state.poll, deletedEvents:state.deletedEvents });
 
     document.getElementById("btnCollab").onclick = () => document.getElementById("collabDialog").showModal();
     document.getElementById("btnIO").onclick = () => document.getElementById("ioDialog").showModal();
@@ -1365,7 +1431,7 @@
     document.getElementById("btnExportIcs").onclick = exportIcs;
     document.getElementById("btnExportJson").onclick = () => {
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ events: state.events, poll: state.poll }, null, 2)], { type: "application/json" }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ events: state.events, poll: state.poll, deletedEvents:state.deletedEvents }, null, 2)], { type: "application/json" }));
       a.download = "terminplaner-backup.json";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1500);
@@ -1399,8 +1465,8 @@
         const d = JSON.parse(await f.text());
         if(!Array.isArray(d.events)||!d.events.every(x=>typeof x.id==="string"&&typeof x.title==="string"&&typeof x.date==="string")||!validPoll(d.poll))throw Error();
         if(!confirm("Kalender und laufende Abstimmung ersetzen?"))return;
-        const old={events:state.events,poll:state.poll};
-        try{state.events=d.events;state.poll=d.poll;render()}catch(error){Object.assign(state,old);render();throw error}
+        const old={events:state.events,poll:state.poll,deletedEvents:state.deletedEvents};
+        try{state.events=d.events;state.deletedEvents=d.deletedEvents||[];state.poll=d.poll;render()}catch(error){Object.assign(state,old);render();throw error}
         await persist();
         document.getElementById("ioDialog").close();
         render();
@@ -1425,7 +1491,7 @@
       });
     }
     function wireDc(ch,guest=false) {
-      participant=guest||location.hash.startsWith("#poll=");if(participant){state.events=[];myVote=null;state.view="poll"}
+      participant=guest||location.hash.startsWith("#poll=");if(participant){state.events=[];state.view="poll"}
       dc = ch;
       dc.onopen = () => {
         setRtcUi("Verbunden (P2P Live-Sync)", true);
@@ -1473,7 +1539,7 @@
       const hash = location.hash || "";
       const saved = participant?null:await dbGet("workspace");
       const base = (saved && Array.isArray(saved.events)) ? saved : makeSampleData();
-      state.events = participant?[]:base.events;
+      state.events = participant?[]:base.events;state.deletedEvents=participant?[]:base.deletedEvents||[];
       state.poll = participant?{id:"",title:"Ungültige Einladung",slots:[],votes:[]}:base.poll || makeSampleData().poll;
 
       if (hash.startsWith("#vote=")) {
@@ -1507,7 +1573,12 @@
   (() => {
     const register=(name,description,execute,schema={},readOnlyHint=true)=>{
       const inputSchema={type:'object',properties:schema,additionalProperties:false,required:Object.keys(schema)};
-      const props={description,inputSchema,annotations:{readOnlyHint}};
+      const fields={"get_poll_summary": ["events", "slots"]}[name];
+      const properties=Object.fromEntries(fields.map(key=>[key,
+        ["requested","valid"].includes(key)?{type:"boolean"}:{type:"integer",minimum:0}
+      ]));
+      const outputSchema={type:"object",properties,required:fields,additionalProperties:false};
+      const props={description,inputSchema,outputSchema,annotations:{readOnlyHint}};
       try {
         const registered=typeof window.toolManager?.registerTool==='function'
           ? window.toolManager.registerTool({name,naturalLanguageProperties:{...props,title:description},execute})
