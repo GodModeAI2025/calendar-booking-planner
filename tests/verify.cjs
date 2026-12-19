@@ -15,6 +15,10 @@ async function main(engine){
   p.on('pageerror',e=>errors.push(String(e)))
   p.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())})
   p.on('dialog',d=>d.dismiss())
+  if(profile==='absent')await p.addInitScript(()=>{
+    Object.defineProperty(window,'toolManager',{value:undefined})
+    Object.defineProperty(document,'modelContext',{value:undefined})
+  })
   if(['draft','chrome','both'].includes(profile))await p.addInitScript(mode=>{
     // Testdoubles für die beiden Plattformprofile, niemals in der Anwendung
     window.registered=[]
@@ -32,24 +36,60 @@ async function main(engine){
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Breite '+width)
  }
  await p.keyboard.press('Tab');assert.notEqual(await p.evaluate(()=>document.activeElement.tagName),'BODY')
+ const expected={"get_poll_summary": ["events", "slots"]}
+ const absent=await page('absent')
+ assert.equal(await absent.evaluate(()=>!!window.toolManager||!!document.modelContext),false)
+ await absent.context().close()
  for(const profile of ['both','draft','chrome']){
   const t=await page(profile),results=await t.evaluate(async()=>{
-    let data=[]
+    const data=[]
     for(const [kind,x] of registered){
-      const schema=(kind==='draft'?x.naturalLanguageProperties:x).inputSchema
-      data.push([kind,x.name,schema.type,await x.execute({json:'{"demo":1}'})])
+      const props=kind==='draft'?x.naturalLanguageProperties:x
+      const input=x.name==='check_json'?{json:'{"private":"SYNTHETIC_1729"}'}:{}
+      const value=await x.execute(input)
+      data.push({kind,name:x.name,props:JSON.parse(JSON.stringify(props)),value})
+      if(x.name==='check_json'&&(await x.execute({json:'{'})).valid!==false)throw Error('JSON')
     }
     return data
   })
-  assert.equal(results.length,1)
-  assert.equal(new Set(results.map(r=>r[1])).size,results.length)
-  for(const [kind,name,type,result] of results){
-   assert.equal(type,'object');assert.equal(kind,profile==='chrome'?'chrome':'draft')
-   assert.ok(result&&Object.values(result).every(v=>['number','boolean'].includes(typeof v)),name)
+  assert.deepEqual(results.map(x=>x.name).sort(),Object.keys(expected).sort())
+  for(const {kind,name,props,value} of results){
+   assert.equal(kind,profile==='chrome'?'chrome':'draft')
+   assert.ok(props.description.length)
+   const {inputSchema:input,outputSchema:output}=props
+   assert.equal(input.type,'object');assert.equal(input.additionalProperties,false)
+   assert.deepEqual(input.required,name==='check_json'?['json']:[])
+   assert.deepEqual(Object.keys(input.properties),input.required)
+   assert.equal(output.type,'object');assert.equal(output.additionalProperties,false)
+   assert.deepEqual(Object.keys(output.properties).sort(),[...expected[name]].sort())
+   assert.deepEqual(output.required.sort(),[...expected[name]].sort())
+   assert.deepEqual(Object.keys(value).sort(),[...expected[name]].sort())
+   for(const key of expected[name]){
+    const flag=key==='requested'||key==='valid'
+    assert.equal(output.properties[key].type,flag?'boolean':'integer')
+    if(flag)assert.equal(value[key],key==='valid')
+    else assert.ok(Number.isSafeInteger(value[key])&&value[key]>=0)
+   }
+   assert.equal(props.annotations.readOnlyHint,!('requested' in value))
   }
   await t.context().close()
  }
  await p.emulateMedia({colorScheme:'light'})
+ const narrow=await page()
+ for(const width of [320,390]){
+  await narrow.setViewportSize({width,height:800})
+  for(const view of ["poll"]){
+   await narrow.locator('[data-view="'+view+'"]').first().click()
+   const region=narrow.locator('[role=region][aria-label*="horizontal"]:visible').first()
+   await region.locator('td,th').first().waitFor({state:'attached'})
+   await region.focus()
+   await narrow.keyboard.press('ArrowRight')
+   assert.ok(await region.evaluate(r=>r.clientWidth<=innerWidth&&r.scrollWidth>=r.clientWidth&&
+     [...r.querySelectorAll('td,th')].every(c=>!c.offsetWidth||c.offsetWidth>=4*parseFloat(getComputedStyle(c).fontSize))&&
+     document.documentElement.scrollWidth<=innerWidth+1))
+  }
+ }
+ await narrow.context().close()
  await p.setViewportSize({width:320,height:840})
  assert.ok(await p.evaluate(()=>{
    const grid=document.querySelector('.month-grid,.cal-grid')
@@ -74,6 +114,24 @@ async function main(engine){
  const q=await page();await q.goto(url+'#poll='+token);await q.reload();await q.waitForSelector('#btnAddVoter')
  assert.deepEqual(await q.evaluate(()=>[testApi.state.events.length,testApi.state.poll.votes.length]),[0,0])
 
+ const q2=await page();await q2.goto(url+'#poll='+token);await q2.reload()
+ const answer=async tab=>{
+  await tab.fill('#voterName','Gleich');await tab.click('#btnAddVoter')
+  return tab.evaluate(()=>testApi.compressJson(testApi.packet()))
+ }
+ const one=await answer(q),two=await answer(q2)
+ const merge=code=>p.evaluate(code=>testApi.mergeVotePayload('#vote='+code),code)
+ await merge(one);await merge(two);await merge(two)
+ const equal=()=>p.evaluate(()=>testApi.state.poll.votes.filter(v=>v.name==='Gleich'))
+ assert.equal((await equal()).length,2)
+ const before=(await equal())[0]
+ await q.reload();await q.locator('[data-draft-slot]').first().click()
+ const newer=await answer(q);await merge(newer);await merge(one)
+ assert.equal((await equal()).length,2)
+ assert.equal((await equal())[0].id,before.id)
+ assert.notDeepEqual((await equal())[0].choices,before.choices)
+ assert.doesNotMatch(JSON.stringify(await p.evaluate(()=>testApi.invitation())),/Gleich|participantId|deletedVotes/)
+ await p.evaluate(()=>{testApi.state.poll.votes=testApi.state.poll.votes.filter(v=>v.name!=='Gleich')})
  const target=await p.evaluate(()=>{
   const {poll}=testApi.state
   poll.votes[0].choices=Object.fromEntries(poll.slots.map(sl=>[sl.id,'yes']))
@@ -87,7 +145,7 @@ async function main(engine){
  await click('#btnBookWinner');await click('[data-view=poll]');await click('#btnBookWinner')
  assert.equal(await p.evaluate(()=>testApi.state.events.filter(x=>x.pollId).length),1)
  if(engine==='chromium'){
-  const host=await page('rtc'),guest=await page('rtc')
+  const host=await page('rtc');let guest=await page('rtc')
   const connect=async()=>{
    for(const [p,init] of [[host,true],[guest,false]])await p.evaluate(init=>{
     const pc=window.peer=new RTCPeerConnection({iceServers:[]})
@@ -115,6 +173,16 @@ async function main(engine){
   for(const p of [host,guest])await p.evaluate(()=>peer.close())
   await connect()
   await guest.waitForFunction(()=>packets.length>0)
+  await guest.locator('[data-draft-slot]').first().click()
+  await guest.click('#btnAddVoter')
+  await host.waitForFunction(()=>testApi.state.poll.votes.find(v=>v.name==='Test')?.choices['sl-1']==='maybe')
+  assert.equal(await host.evaluate(()=>testApi.state.poll.votes.filter(v=>v.name==='Test').length),1)
+  for(const p of [host,guest])await p.evaluate(()=>peer.close())
+  guest=await page('rtc');await connect()
+  await guest.waitForFunction(()=>packets.length>0)
+  await guest.fill('#voterName','Test');await guest.click('#btnAddVoter')
+  await host.waitForFunction(()=>testApi.state.poll.votes.filter(v=>v.name==='Test').length===2)
+  assert.doesNotMatch(await guest.evaluate(()=>packets.join('')),/SECRET|participantId|Test/)
   for(const p of [host,guest])await p.evaluate(()=>peer.close())
  }
 
