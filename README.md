@@ -4,7 +4,7 @@ Live-Gäste erhalten die Umfrage ohne private Termine. Verdeckte Umfragen übert
 
 ## Bedienung
 
-Ein Klick in der Wochenansicht legt einen Ganztagstermin oder einen einstündigen Termin an. Um 23 Uhr endet dieser am Folgetag. Ein JSON-Backup lässt sich mehrfach zusammenführen. Der Siegerexport enthält Namen nur nach ausdrücklicher Auswahl. Die Kennung einer Person gilt im jeweiligen Tab. Die Abstimmung bietet keine verifizierte Identität. Die Bedienung mit Tastatur und kleinen Bildschirmen wird durch angepasste Beschriftungen und Rückmeldungen unterstützt.
+Ein Klick in der Wochenansicht legt einen Ganztagstermin oder einen einstündigen Termin an. Um 23 Uhr endet dieser am Folgetag. Ein JSON-Backup lässt sich mehrfach zusammenführen. Der Siegerexport enthält Namen nur nach ausdrücklicher Auswahl. Die Kennung einer Person gilt im jeweiligen Tab. Die Abstimmung bietet keine verifizierte Identität. Nur „Nachrichtenkanal offen“ bestätigt eine aufgebaute Direktverbindung. Für ein neues Angebot zuerst die alte Verbindung beenden. Im lokalen Chromium-Test werden die Daten manuell ohne externen STUN-Server ausgetauscht. Die Bedienung mit Tastatur und kleinen Bildschirmen wird durch angepasste Beschriftungen und Rückmeldungen unterstützt.
 
 ## Lokal öffnen
 
