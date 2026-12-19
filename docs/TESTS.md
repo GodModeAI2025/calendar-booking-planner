@@ -47,3 +47,9 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 Parallele Terminänderungen werden abgeglichen. Bei abweichenden Umfragefassungen werden Titel, Wahl und Termin zusammen ausgewählt. Lange Kalenderzeilen werden nach spätestens 75 UTF-8-Bytes gefaltet. In der kompakten Monatsansicht öffnet ein Tag seine Terminliste. Vor dem Löschen eines Termins, einer Stimme oder eines Zeitfensters erscheint eine Rückfrage.
 
 Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.
+
+## Terminwahl und Einladungslink erklären
+
+Die Einladung benennt den enthaltenen Umfragestand. Nach dem Buchen erscheinen Datum und Uhrzeit der gewählten Option.
+
+Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tests/verify.cjs im Projektordner ausführen. Die Prüfung verwendet eine temporäre Kopie mit lokalem Testzugriff, getrennte Browserkontexte und synthetische Daten. Die WebMCP-Profile werden durch Testdoubles bereitgestellt. Der Chromium-Test koppelt zwei isolierte Browserkontexte per WebRTC ohne externe ICE-Server. Die Prüfung ersetzt keine Abnahme auf physischen Geräten.

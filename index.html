@@ -312,7 +312,7 @@
       <button type="button" data-view="month" aria-selected="true">Monat</button>
       <button type="button" data-view="week" aria-selected="false">Woche</button>
       <button type="button" data-view="day" aria-selected="false">Tag</button>
-      <button type="button" data-view="poll" aria-selected="false">Terminfindung &amp; Slots</button>
+      <button type="button" data-view="poll" aria-selected="false">Terminfindung</button>
     </nav>
 
     <div class="top-actions">
@@ -381,7 +381,7 @@
           </div>
           <hr class="divider">
           <div class="stack" style="gap:8px">
-            <button type="button" id="btnSharePoll" class="btn-primary">Asynchronen Umfrage-Link kopieren (#poll=)</button>
+            <button type="button" id="btnSharePoll" class="btn-primary">Einladungslink mit Umfragestand kopieren</button>
             <div>
               <label class="lbl" for="voteCodeInput">Antwort-Link / #vote-Code vom Gast einfügen</label>
               <div style="display:flex;gap:6px">
@@ -402,7 +402,7 @@
               <button type="button" id="btnRevealVotes" class="btn-pale btn-sm" hidden>Ergebnisse aufdecken</button>
               <label id="winnerPrivacy"><input id="includeNames" type="checkbox"> Namen in Siegerdatei und Kalender übernehmen</label>
               <select id="tie" aria-label="Bei Gleichstand auswählen" hidden></select><button type="button" id="btnExportWinnerIcs" class="btn-pale btn-sm">Gewinner-Termin als .ics laden</button>
-              <button type="button" id="btnBookWinner" class="btn-primary btn-sm">Gewinner in Kalender buchen ✓</button>
+              <button type="button" id="btnBookWinner" class="btn-primary btn-sm">Gewählten Termin eintragen</button>
             </div>
           </div>
 
@@ -420,7 +420,7 @@
               <div id="voteActions" style="flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap">
                 <button type="button" id="btnAddVoter" class="btn-primary">Stimme speichern</button>
                 <button type="button" class="btn-pale" id="newVoter" hidden>Weitere Person</button>
-                <button type="button" id="btnCopyVoteLink" class="btn-pale">Antwort-Link kopieren (#vote=)</button>
+                <button type="button" id="btnCopyVoteLink" class="btn-pale">Link mit eigener Stimme kopieren</button>
               </div>
             </div>
             <div id="voterDraftSlots" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
@@ -1636,7 +1636,7 @@
       state.cursor = parseDate(best.date);
       state.view = "month";
       render();
-      showToast("Gewinner-Slot in Kalender übernommen!");
+      showToast("Termin eingetragen · "+parseDate(best.date).toLocaleDateString("de-DE")+" um "+best.start+" Uhr");
     };
 
     async function copyHash(prefix, payload) {
