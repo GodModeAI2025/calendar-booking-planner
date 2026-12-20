@@ -12,6 +12,8 @@ Die Einladung benennt den enthaltenen Umfragestand. Nach dem Buchen erscheinen D
 
 Das Feld für den Antwort-Link und die Übernahme stehen bei schmaler Ansicht untereinander. Die Browserprüfung kontrolliert 320 Pixel Breite bei vergrößerter Schrift.
 
+Eine belegte Stunde bietet zusätzlich zur Bearbeitung das Anlegen eines weiteren Termins. Die Rückfrage zum Entfernen einer Stimme nennt bei offener Wahl Name und Zeile.
+
 ## Lokal öffnen
 
 Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.

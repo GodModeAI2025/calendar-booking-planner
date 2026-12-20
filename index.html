@@ -295,6 +295,8 @@
       .day-card>div{min-width:0;max-width:100%}
     }
     @media screen and (max-width:540px){nav.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      .week-slot button[data-more-event]{min-height:44px;white-space:normal;overflow-wrap:normal;max-width:100%}
+    #pollTableWrap button[data-del-slot]{min-height:44px;font-size:13px!important}
   </style>
 </head>
 <body>
@@ -1078,6 +1080,7 @@
           const slotEvs = evs.filter(e => occupiesDay(e,ds)&&(e.allDay?h===-1:h===(e.date===ds?Number((e.start||"00").slice(0,2)):0)));
           html += '<div class="week-slot" data-date="' + ds + '" data-hour="' + (h<0?"all":pad2(h)) + '" tabindex="0" aria-label="'+ds+' · '+hh+'">' +
             slotEvs.map(e => '<div class="ev-chip ' + (CATS[e.category]?.cls || "cat-meeting") + '" data-ev="' + esc(e.id) + '">' + (e.allDay?"":esc(e.start)+"–"+esc(e.end)+" ") + esc(e.title) + '</div>').join("") +
+            (slotEvs.length?'<button type="button" class="btn-sm" data-more-event aria-label="Weiteren Termin anlegen · '+ds+' · '+hh+'">+ Weiterer Termin</button>':'') +
           '</div>';
         }
       }
@@ -1252,7 +1255,7 @@
             return '<th style="' + (isWin ? "background:#e8f5f1" : "") + '"><div>' + dObj.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) + (isWin ? '<span class="winner-badge">★ Gewinner</span>' : "") + '</div>' +
               '<div style="font-weight:600;color:var(--ink)">' + esc(sl.start) + '–' + esc(sl.end) + '</div>' +
               '<div style="font-size:11px;margin-top:2px">' + (p.hiddenVotes ? "Verdeckt" : (sc.yes + "× Ja · " + sc.maybe + "× Vllt")) + ' ' +
-              '<button type="button" class="btn-sm" data-del-slot="' + esc(sl.id) + '" style="padding:1px 5px;font-size:10px;margin-left:4px" title="Zeitfenster '+esc(sl.date)+' · '+esc(sl.start)+' entfernen">✕</button></div></th>';
+              '<button type="button" class="btn-sm" data-del-slot="' + esc(sl.id) + '" style="padding:1px 5px;font-size:10px;margin-left:4px" title="Zeitfenster '+esc(sl.date)+' · '+esc(sl.start)+' entfernen">Entfernen</button></div></th>';
           }).join("") + '<th></th></tr></thead><tbody>' +
           p.votes.map(v => '<tr><td><strong>' + esc(v.name) + '</strong></td>' +
             p.slots.map(sl => {
@@ -1262,7 +1265,7 @@
               const cls = c === "yes" ? "vote-yes" : (c === "maybe" ? "vote-maybe" : "vote-no");
               return '<td><button type="button" class="vote-btn ' + cls + '" data-cycle="' + esc(v.id) + '|' + esc(sl.id) + '">' + txt + '</button></td>';
             }).join("") +
-            '<td><button type="button" class="btn-sm" data-del-vote="' + esc(v.id) + '" title="Stimme in Zeile '+(p.votes.indexOf(v)+1)+' entfernen">✕</button></td></tr>'
+            '<td><button type="button" class="btn-sm" data-del-vote="' + esc(v.id) + '" title="Stimme in Zeile '+(p.votes.indexOf(v)+1)+(p.hiddenVotes?'':' · '+esc(v.name))+' entfernen">Entfernen</button></td></tr>'
           ).join("") + '</tbody></table>';
 
         wrap.querySelectorAll("[data-del-slot]").forEach(b => b.onclick = async () => {
@@ -1275,7 +1278,7 @@
         });
         wrap.querySelectorAll("[data-del-vote]").forEach(b => b.onclick = async () => {
           const index=p.votes.findIndex(x=>x.id===b.dataset.delVote);
-          if(index<0||!confirm("Stimme in Zeile "+(index+1)+" aus der Umfrage entfernen?"))return;
+          if(index<0||!confirm("Stimme in Zeile "+(index+1)+(p.hiddenVotes?"":" von „"+p.votes[index].name+"“")+" aus der Umfrage entfernen?"))return;
           (p.deletedVotes??=[]).push(b.dataset.delVote);
           p.votes = p.votes.filter(v => v.id !== b.dataset.delVote);
           await persist(); renderPoll();
