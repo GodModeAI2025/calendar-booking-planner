@@ -6,6 +6,82 @@ const hooks='renderPoll,dbSet,state,parseIcsText,mergeWorkspace,acceptVote,invit
 const cut=src.lastIndexOf('})();',src.indexOf('// Native Schaltflächen')-1)
 assert.ok(cut>0)
 fs.writeFileSync(file,src.slice(0,cut)+'\nwindow.testApi={'+hooks+'};\n'+src.slice(cut))
+async function twoWindows(browser,localFile,source,action){
+ for(const web of [false,true]){
+  const context=await browser.newContext({viewport:{width:1280,height:940}})
+  try{
+   const target=web?'https://offline.invalid/example/index.html':localFile
+   await context.route(/^https?:/,route=>route.request().url().split('?')[0]===target?route.fulfill({contentType:'text/html',body:source}):route.abort())
+   const a=await context.newPage(),b=await context.newPage()
+   for(const p of [a,b]){
+    p.setDefaultTimeout(5800)
+    p.on('dialog',d=>d.accept())
+    await p.goto(target);await p.waitForTimeout(325)
+   }
+   const token='Synchronprobe841'
+   const [menu,control]=await action(a,b,token)
+   await b.bringToFront()
+   await b.waitForFunction(t=>document.body.innerText.includes(t)||[...document.querySelectorAll('input,textarea')].some(e=>e.value===t),token)
+   if(control==='#btnExpMd')await b.locator('[data-rec]').filter({hasText:token}).click()
+   if(menu)await b.click(menu)
+   const [file]=await Promise.all([b.waitForEvent('download'),b.click(control)])
+   const data=fs.readFileSync(await file.path(),'utf8')
+   assert.ok(data.includes(token),'Empfangener Inhalt fehlt im Export')
+   if(control==='#io-exp')assert.doesNotMatch(data,/secretNote|secretIniBonus|SL-Detail/)
+   console.log(web?'Gemeinsamer Testursprung OK':'Lokale Datei OK')
+  }finally{await context.close()}
+ }
+}
+
+const fileAction=async(a,b,token)=>{
+  await a.click('#btnNewEvent');await a.fill('#evTitle',token);await a.click('#eventForm [type=submit]')
+  await b.bringToFront()
+  await b.waitForFunction(t=>document.body.innerText.includes(t),token)
+  await a.click('[data-view=poll]');await a.check('#chkHiddenVotes')
+  await a.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>window.copiedUrl=url}}))
+  await a.click('#btnSharePoll')
+  await a.waitForFunction(()=>window.copiedUrl)
+  const guest=await a.context().newPage()
+  guest.setDefaultTimeout(5800)
+  await guest.goto(await a.evaluate(()=>window.copiedUrl))
+  const backup=async tab=>{
+   await tab.bringToFront()
+   await tab.click('#btnIO')
+   const [file]=await Promise.all([tab.waitForEvent('download'),tab.click('#btnExportJson')])
+   const data=JSON.parse(fs.readFileSync(await file.path(),'utf8'))
+   await tab.keyboard.press('Escape')
+   return data
+  }
+  await guest.fill('#voterName','GastB')
+  const sid=await guest.locator('[data-draft-slot]').first().getAttribute('data-draft-slot')
+  await guest.click('#btnAddVoter')
+  await a.bringToFront()
+  await a.waitForFunction(()=>document.querySelector('#pollTableWrap').innerText.includes('GastB'))
+  const extract=data=>{
+   assert.ok(data.poll.hiddenVotes)
+   const rows=data.poll.votes.filter(v=>v.name==='GastB')
+   assert.equal(rows.length,1)
+   return rows[0]
+  }
+  const first=extract(await backup(a))
+  assert.equal(first.choices[sid],'yes')
+  assert.ok(first.participantId)
+  assert.equal(await guest.locator('#pollTableWrap tbody tr').count(),0)
+  assert.ok(!(await guest.innerText('body')).includes(token))
+  await guest.locator('[data-draft-slot]').first().click()
+  await guest.click('#btnAddVoter')
+  await a.bringToFront();await a.waitForTimeout(1800)
+  const second=extract(await backup(a))
+  assert.equal(second.choices[sid],'maybe')
+  assert.equal(second.participantId,first.participantId)
+  assert.equal(second.id,first.id)
+  await a.reload()
+  await a.waitForTimeout(400)
+  assert.deepEqual(extract(await backup(a)),second)
+  assert.deepEqual(extract(await backup(b)),second)
+  await guest.close()
+  return ['#btnIO','#btnExportJson']
+}
 async function main(engine){
  const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH}:{})
  async function page(profile='',context){
@@ -30,6 +106,7 @@ async function main(engine){
   return p
  }
  try{
+ await twoWindows(browser,url,src,fileAction)
  if(engine==='chromium'){
   const leader=await page('rtc'),visitor=await page('rtc')
 

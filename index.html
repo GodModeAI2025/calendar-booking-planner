@@ -781,6 +781,124 @@
       draftVote: {}
     };
 
+    // Manche Browser teilen bei file: den lokalen Speicher ohne Kanalzustellung.
+    // Es wird nur eine Änderungskennung abgelegt, keine zweite Kopie des Bestands.
+    const fileKey="calendar-booking-planner:change:"+location.pathname;
+    const fileTab=Math.random().toString(36).slice(2);
+    let readActive=false,lastRead="";
+    function announceFile(){
+      if(location.protocol!=="file:"||(participant))return;
+      try{localStorage.setItem(fileKey+":"+(""),fileTab+":"+Date.now()+":"+Math.random())}catch{}
+    }
+    async function readFileChanges(){
+      if(location.protocol!=="file:"||readActive||(participant))return;
+      const key=fileKey+":"+("");
+      let marker;
+      try{marker=localStorage.getItem(key)}catch{return}
+      if(!marker||marker===lastRead||marker.startsWith(fileTab+":"))return;
+      readActive=true;
+      try{
+        const applied=await (async()=>{
+          const busy=()=>participant||writingEvent||writeFailed||document.activeElement?.matches("#pollTitle,#pollLocation,#pollDesc");
+          if(busy())return false;
+          const current=await dbGet("workspace");
+          if(busy()||!current?.poll||!validWorkspace(current))return false;
+          state.events=current.events;state.deletedEvents=current.deletedEvents||[];
+          state.otherPolls=current.otherPolls||[];state.poll=current.poll;render();
+        })();
+        if(applied!==false)lastRead=marker
+      }catch{lastRead=marker;showToast("Lokale Aktualisierung fehlgeschlagen. Daten prüfen.")}finally{readActive=false}
+    }
+    function watchFile(){
+      if(location.protocol!=="file:"||(participant))return;
+      window.addEventListener("focus",readFileChanges);
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)readFileChanges()});
+      setInterval(()=>{if(!document.hidden)readFileChanges()},800)
+    }
+
+    // Getrennter Eingang für Einladungen im Dateibetrieb. Gäste schreiben
+    // ausschließlich ihre eigene Einreichung und lesen keinen Arbeitsbestand.
+    const inboxKey=fileKey+":incoming:";
+    let lastDelivery="",receiving=false,inboxBlocked=false;
+    async function fileSubmission(msg){
+      if(location.protocol!=="file:"||!(participant))return false;
+      const key=inboxKey+uid(),until=Date.now()+30000;
+      let db;
+      try{
+        db=await openDB();
+        await new Promise((resolve,reject)=>{
+          const tx=db.transaction("kv","readwrite");
+          tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(tx.error);
+          tx.objectStore("kv").put({msg,until},key)
+        });
+        setTimeout(async()=>{
+          let temp;
+          try{
+            temp=await openDB();
+            temp.transaction("kv","readwrite").objectStore("kv").delete(key)
+          }catch{}finally{temp?.close()}
+        },30500);
+        localStorage.setItem(inboxKey,uid());
+        return true
+      }catch{return false}finally{db?.close()}
+    }
+    async function receiveLocal(){
+      if(inboxBlocked||receiving||participant||writeFailed||writingEvent)return;
+      let db;
+      try{
+        const marker=localStorage.getItem(inboxKey);
+        if(!marker||marker===lastDelivery||localStorage.getItem(DB_NAME+":workspace:recovery"))return;
+        receiving=true;
+        db=await openDB();
+        if(participant||writeFailed||writingEvent)return;
+        // Eingang und Zieldaten in derselben Transaktion aktualisieren.
+        // So übernimmt auch bei mehreren offenen Fenstern nur eine Leitung.
+        let changed=false,invalid=false;
+        await new Promise((resolve,reject)=>{
+          const tx=db.transaction("kv","readwrite"),store=tx.objectStore("kv");
+          tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(tx.error);
+          store.get("workspace").onsuccess=event=>{
+            const current=event.target.result;
+            if(participant||!current||current.poll?.id!==state.poll.id)return;
+            const range=IDBKeyRange.bound(inboxKey,inboxKey+"\uffff");
+            store.openCursor(range).onsuccess=e=>{
+              const cursor=e.target.result;
+              if(!cursor){
+                if(changed)store.put(current,"workspace");
+                return
+              }
+              const {msg,until}=cursor.value||{};
+              if(!(until>Date.now()))cursor.delete();
+              else if(msg?.type==="vote"&&msg.pollId===current.poll.id){
+                try{
+                  acceptVote(msg,current.poll)
+                  changed=true
+                }catch{invalid=true}
+                cursor.delete()
+              }
+              cursor.continue()
+            }
+          }
+        });
+        lastDelivery=marker;
+        if(changed){
+          localStorage.setItem(fileKey+":","incoming:"+marker);
+          hosts?.postMessage({type:"refresh"});
+          await readFileChanges();
+          if(dc?.readyState==="open")dc.send(JSON.stringify(packet()))
+        }
+        if(invalid)showToast("Antwort passt nicht. Bitte die ursprüngliche Datei oder den Antwortlink prüfen.")
+      }catch{
+        inboxBlocked=true;
+        showToast("Lokaler Empfang nicht verfügbar. Bitte Antwort als Datei oder Link übergeben.")
+      }finally{db?.close();receiving=false}
+    }
+    function listenForSubmissions(){
+      if(location.protocol!=="file:"||participant)return;
+      setInterval(receiveLocal,475);
+      window.addEventListener("focus",receiveLocal)
+    }
+
     const nodeId = uid();
     const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("calendar-booking-planner-sync") : null;
     let pc=null,dc=null,participant=location.hash.startsWith("#poll="),myVote=null;
@@ -838,9 +956,9 @@
       myVote=null;state.draftVote={};const input=document.getElementById("voterName");
       input.value="";renderPoll();input.focus()
     };
-    function acceptVote({pollId,vote:v}){
-      if(pollId!==state.poll.id||!v||typeof v.id!=="string"||!v.name?.trim()||!v.choices||!Number.isFinite(Date.parse(v.updatedAt))||Object.entries(v.choices).some(([k,x])=>!["yes","no","maybe"].includes(x)||!state.poll.slots.some(s=>s.id===k)))throw Error("Stimme passt nicht zur Umfrage");
-      const poll=state.poll,list=poll.votes;
+    function acceptVote({pollId,vote:v},poll=state.poll){
+      if(pollId!==poll.id||!v||typeof v.id!=="string"||!v.name?.trim()||!v.choices||!Number.isFinite(Date.parse(v.updatedAt))||Object.entries(v.choices).some(([k,x])=>!["yes","no","maybe"].includes(x)||!poll.slots.some(s=>s.id===k)))throw Error("Stimme passt nicht zur Umfrage");
+      const list=poll.votes;
       if(!v.id||v.pollId&&v.pollId!==pollId||!Object.keys(v.choices).length||
          v.participantId!=null&&typeof v.participantId!=="string"||poll.deletedVotes?.includes(v.id))
         throw Error("Ungültige oder entfernte Stimme");
@@ -869,6 +987,7 @@
     async function persist(broadcast = true,writeEvents=false) {
       if(!participant){
         if(!await dbSet("workspace",{events:state.events,poll:state.poll,deletedEvents:state.deletedEvents,otherPolls:state.otherPolls},!writeEvents))return false;
+        announceFile();
         document.getElementById("saveStatus").textContent="Lokal gespeichert"
       }
       if(broadcast){
@@ -876,7 +995,7 @@
         if(!participant){
           hosts?.postMessage({type:"refresh"});
           bc?.postMessage(msg)
-        }else if(dc?.readyState!=="open"&&myVote)hosts?.postMessage(msg);
+        }else if(dc?.readyState!=="open"&&myVote&&!await fileSubmission(msg))hosts?.postMessage(msg);
         if(dc?.readyState==="open")dc.send(JSON.stringify(msg))
       }
       return true
@@ -1435,7 +1554,7 @@
               if(pending&&localStorage.getItem(key)===pending)localStorage.removeItem(key);
               Object.assign(state,workspace);writeResult(true);
               document.getElementById("saveStatus").textContent="Lokal gespeichert";
-              hosts?.postMessage({type:"refresh"});render()
+              announceFile();hosts?.postMessage({type:"refresh"});render()
             }
             resolve(result)
           };
@@ -1791,7 +1910,8 @@
     document.getElementById("btnPrivacy").onclick = () => document.getElementById("privacyDialog").showModal();
 
     document.getElementById("btnExportIcs").onclick = exportIcs;
-    document.getElementById("btnExportJson").onclick = () => {
+    document.getElementById("btnExportJson").onclick = async () => {
+      await readFileChanges();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify({ events: state.events, poll: state.poll, deletedEvents:state.deletedEvents,otherPolls:state.otherPolls }, null, 2)], { type: "application/json" }));
       a.download = "terminplaner-backup.json";
@@ -1993,7 +2113,7 @@
       }
       render();
     }
-    init();
+    init().then(()=>{watchFile();listenForSubmissions()});
 
 
   // Nur Zähler. Keine fremden Eingaben in gespeicherten Inhalten suchen.
