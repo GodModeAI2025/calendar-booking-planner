@@ -105,3 +105,9 @@ Die Kalenderansicht und ihr Export werden nach dem Speichern in einer zweiten lo
 ## Fokus im Wochenraster bei paralleler Bearbeitung bewahren
 
 Die Wochenansicht aktualisiert belegte Zellen über die Termin- und Zeitkennung. Ein laufender Dialog behält seine Eingabe. Bei Löschung des Auslösers führt der Weg zurück zur Schaltfläche derselben Stunde. Der Tastaturtest öffnet zwei Dateitabs bei 320 und 390 Pixeln und prüft Escape mit und ohne parallele Änderung, Abbrechen nach Umbenennen und Schließen nach Löschen. Sichtbarkeit von Uhrzeit und Tageskopf sowie der nächste Tabstopp werden mitgeprüft.
+
+## Antwort übernehmen und Zeitfenster unterscheiden
+
+Der Browser prüft das Eingabefeld und die Textrechtecke von „Antwort übernehmen“ bei 320, 390, 768, 820, 1024 und 1360 CSS-Pixeln mit 12,5, 16,875 und 20 Pixeln Schriftgröße. Die Aktion hat eine eigene Zeile. Nach Tab im Eingabefeld erreicht die Tastatur die Schaltfläche, unter WebKit mit Option-Tab. Bei einem ungültigen Code bleibt die Eingabe erhalten.
+
+Die Leitung legt vier Zeitfenster rund um den Jahreswechsel an. Zwei haben den gleichen Tag und Monat in verschiedenen Jahren, zwei beginnen gleichzeitig und enden unterschiedlich. Ein isolierter Gast öffnet den Einladungslink, wählt per Tastatur und übermittelt seine Antwort als Link. Nur die Zwischenablage ist in diesem Ablauf simuliert. Die Prüfung kontrolliert sichtbare und zugängliche Namen, Kennungen, Fokus, erneute Übernahme als Code und die Zuordnung aller vier Stimmen nach dem Neuladen.

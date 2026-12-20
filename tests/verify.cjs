@@ -82,6 +82,75 @@ const fileAction=async(a,b,token)=>{
   await guest.close()
   return ['#btnIO','#btnExportJson']
 }
+async function checkVoteCode(page,engine){
+ const host=await page(),guest=await page()
+ try{
+  await host.click('[data-view=poll]')
+  const input=host.locator('#voteCodeInput'),action=host.getByRole('button',{name:'Antwort übernehmen',exact:true})
+  for(const width of [320,390,768,820,1024,1360]){
+   await host.setViewportSize({width,height:840})
+   for(const px of [12.5,16.875,20]){
+    const measures=await action.evaluate((btn,px)=>{
+     btn.style.fontSize=px+'px'
+     const field=document.querySelector('#voteCodeInput').getBoundingClientRect()
+     const r=new Range();r.selectNodeContents(btn)
+     const box=btn.getBoundingClientRect()
+     return box.height>=44&&field.bottom<=box.top&&document.documentElement.scrollWidth<=innerWidth+1&&
+      [...r.getClientRects()].every(x=>x.left>=box.left&&x.right<=box.right&&x.top>=box.top&&x.bottom<=box.bottom)
+    },px)
+    assert.ok(measures,'Antwort übernehmen bei '+width+' px und '+px+' px Schrift')
+   }
+  }
+  await host.setViewportSize({width:820,height:840})
+  await guest.setViewportSize({width:320,height:840})
+  const slots=[['2030-12-31','10:00'],['2031-01-01','10:00'],['2031-12-31','10:00'],['2031-12-31','11:30']]
+  const ids=[]
+  for(const [date,end] of slots){
+   await host.fill('#newSlotDate',date)
+   await host.fill('#newSlotStart','09:30');await host.fill('#newSlotEnd',end)
+   await host.click('#btnAddSlot')
+   const text=date.split('-').reverse().join('.')+' 09:30–'+end
+   const target=host.getByRole('button',{name:text+' ✓ Ja',exact:true})
+   await target.waitFor()
+   ids.push(await target.getAttribute('data-draft-slot'))
+  }
+  assert.equal(new Set(ids).size,4)
+  // Nur die Zwischenablage wird im Test ersetzt. Der Gast nutzt den echten Einladungslink.
+  const link=async(tab,selector)=>{
+   await tab.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async u=>window.sentLink=u}}))
+   await tab.click(selector);await tab.waitForFunction(()=>window.sentLink)
+   return tab.evaluate(()=>window.sentLink)
+  }
+  await guest.goto('about:blank')
+  await guest.goto(await link(host,'#btnSharePoll'))
+  for(const [i,[date,end]] of slots.entries()){
+   const text=date.split('-').reverse().join('.')+' 09:30–'+end
+   const target=guest.getByRole('button',{name:text+' ✓ Ja',exact:true})
+   assert.equal(await target.getAttribute('data-draft-slot'),ids[i])
+   if(i===0||i===2)await target.press('Space')
+   if(i===2)await guest.keyboard.press('Enter')
+   assert.equal(await guest.locator('[data-draft-slot="'+ids[i]+'"]').evaluate(b=>b===document.activeElement),i===0||i===2)
+  }
+  await guest.fill('#voterName','Jahreswechsel')
+  const response=await link(guest,'#btnCopyVoteLink')
+  assert.match(response,/#vote=/)
+  await input.fill('ungueltig');await input.press(engine==='webkit'?'Alt+Tab':'Tab')
+  assert.ok(await action.evaluate(el=>el===document.activeElement))
+  await host.keyboard.press('Enter')
+  await host.waitForFunction(()=>document.body.innerText.includes('Ungültiger Antwort-Code'))
+  assert.equal(await input.inputValue(),'ungueltig')
+  for(const value of [response,response.split('#vote=')[1]]){
+   await input.fill(value);await action.press('Enter')
+   await host.waitForFunction(()=>document.querySelector('#voteCodeInput').value==='')
+  }
+  await host.reload()
+  await host.waitForFunction(()=>testApi.state.poll?.votes)
+  const votes=await host.evaluate(()=>testApi.state.poll.votes.filter(v=>v.name==='Jahreswechsel'))
+  assert.equal(votes.length,1)
+  assert.deepEqual(ids.map(id=>votes[0].choices[id]),['maybe','yes','no','yes'])
+  console.log('Antwort, Jahreswechsel und gleichzeitiger Beginn OK')
+ }finally{await guest.context().close();await host.context().close()}
+}
 async function parallelFocus(browser,engine,url,width){
  const context=await browser.newContext({viewport:{width,height:840},colorScheme:width===320?'dark':'light',timezoneId:'Europe/Berlin'})
  const log=[]
@@ -195,6 +264,7 @@ async function main(engine){
   return p
  }
  try{
+ await checkVoteCode(page,engine)
  await twoWindows(browser,url,src,fileAction)
  for(const width of [320,390])await parallelFocus(browser,engine,url,width)
  if(engine==='chromium'){

@@ -282,6 +282,9 @@
       .month-help,.date-dot{display:none}
     .month-cell button.day-num{color:inherit;background:transparent;padding:0;min-width:0}
     .month-cell.today button.day-num{background:var(--brand);color:white}
+    #voteImport{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+    #voteImport button,#voterDraftSlots button{min-height:44px;white-space:normal}
+    #voterDraftSlots button{display:flex;flex-direction:column;gap:2px;flex:1 1 11rem}
     @media screen and (max-width:800px){
       .month-help{display:block;font-size:14px}
       .month-grid{min-width:0;width:100%}
@@ -290,9 +293,6 @@
       .month-cell .ev-chip{display:none}
       .date-dot{display:block;width:7px;height:7px;border-radius:50%;background:var(--key)}
       #voteActions{flex:1 1 100%!important;width:100%}
-      #voteImport{flex-direction:column;min-width:0}
-      #voteImport button{white-space:normal!important}
-      #voteImport :is(input,button){width:100%;min-width:0}
       #voteActions button{flex:1 1 12em;white-space:normal;max-width:100%}
       .day-card{flex-wrap:wrap}
       .day-card>div{min-width:0;max-width:100%}
@@ -396,9 +396,9 @@
             <button type="button" id="btnSharePoll" class="btn-primary">Einladungslink mit Umfragestand kopieren</button>
             <div>
               <label class="lbl" for="voteCodeInput">Antwort-Link / #vote-Code vom Gast einfügen</label>
-              <div id="voteImport" style="display:flex;gap:6px">
-                <input aria-label="Antwort-Link oder Code" id="voteCodeInput" type="text" class="mono" placeholder="#vote=... oder kompletten Link einfügen">
-                <button type="button" id="btnMergeVoteCode" class="btn-pale btn-sm" style="white-space:nowrap">Antwort übernehmen</button>
+              <div id="voteImport">
+                <input aria-label="Antwort-Link oder Code" id="voteCodeInput" type="text" class="mono" placeholder="Antwort-Link oder #vote=…">
+                <button type="button" id="btnMergeVoteCode" class="btn-pale btn-sm">Antwort übernehmen</button>
               </div>
             </div>
           </div>
@@ -1371,6 +1371,10 @@
       return scores;
     }
 
+    function slotDate(slot){
+      return parseDate(slot.date).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})
+    }
+    function slotTime(slot){return slot.start+"–"+slot.end}
     function getWinningSlot() {
       const chooser=document.getElementById("tie");
       chooser.hidden=true;
@@ -1385,7 +1389,7 @@
       const ties=ranked.filter(x=>scores[x.id].pts===scores[ranked[0].id].pts&&scores[x.id].yes===scores[ranked[0].id].yes);
       const sel=document.getElementById("tie");
       sel.hidden=participant||ties.length<2||state.poll.hiddenVotes;
-      sel.innerHTML=ties.map(x=>'<option value="'+esc(x.id)+'">Gleichstand · '+esc(x.date+" "+x.start)+'</option>').join("");
+      sel.innerHTML=ties.map(x=>'<option value="'+esc(x.id)+'">Gleichstand · '+esc(slotDate(x)+" · "+slotTime(x))+'</option>').join("");
       const chosen=ties.find(x=>x.id===state.poll.chosen)||ties[0];
       sel.value=chosen.id;
       sel.onchange=async()=>{
@@ -1479,7 +1483,7 @@
         const sc = scores[best.id];
         winBanner.hidden = false;
         winBanner.innerHTML = '<strong>★ Aktueller Gewinner-Slot:</strong> ' +
-          parseDate(best.date).toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "long" }) +
+          parseDate(best.date).toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }) +
           ' · <strong>' + esc(best.start) + '–' + esc(best.end) + '</strong> (' + sc.yes + '× Ja, ' + sc.maybe + '× Wenn\'s sein muss · ' + sc.pts + ' Punkte)';
       } else if (p.hiddenVotes) {
         winBanner.hidden = false;
@@ -1488,7 +1492,7 @@
         winBanner.hidden = true;
       }
 
-      const slotLabel=(sl,index)=>"Zeitfenster "+(index+1)+" · "+parseDate(sl.date).toLocaleDateString("de-DE")+" · "+sl.start+"–"+sl.end;
+      const slotLabel=(sl,index)=>"Zeitfenster "+(index+1)+" · "+slotDate(sl)+" · "+slotTime(sl);
       const wrap = document.getElementById("pollTableWrap");
       if (!p.slots.length) {
         wrap.innerHTML = '<div style="color:var(--sub);padding:12px 0">Noch keine Zeitfenster definiert.</div>';
@@ -1498,10 +1502,10 @@
             const sc = scores[sl.id];
             const isWin = !p.hiddenVotes && best && best.id === sl.id && bestPts > 0;
             const dObj = parseDate(sl.date);
-            return '<th style="' + (isWin ? "background:#e8f5f1" : "") + '"><div>' + dObj.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) + (isWin ? '<span class="winner-badge">★ Gewinner</span>' : "") + '</div>' +
+            return '<th style="' + (isWin ? "background:#e8f5f1" : "") + '"><div>' + dObj.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }) + (isWin ? '<span class="winner-badge">★ Gewinner</span>' : "") + '</div>' +
               '<div style="font-weight:600;color:var(--ink)">' + esc(sl.start) + '–' + esc(sl.end) + '</div>' +
               '<div style="font-size:11px;margin-top:2px">' + (p.hiddenVotes ? "Verdeckt" : (sc.yes + "× Ja · " + sc.maybe + "× Vllt")) + ' ' +
-              '<button type="button" class="btn-sm" data-del-slot="' + esc(sl.id) + '" aria-label="Entfernen · '+esc(slotLabel(sl,i))+'" style="padding:1px 5px;font-size:10px;margin-left:4px" title="Zeitfenster '+esc(sl.date)+' · '+esc(sl.start)+' entfernen">Entfernen</button></div></th>';
+              '<button type="button" class="btn-sm" data-del-slot="' + esc(sl.id) + '" aria-label="Entfernen · '+esc(slotLabel(sl,i))+'" style="padding:1px 5px;font-size:10px;margin-left:4px" title="'+esc(slotLabel(sl,i))+' entfernen">Entfernen</button></div></th>';
           }).join("") + '<th></th></tr></thead><tbody>' +
           p.votes.map((v,row) => '<tr><td><strong>'+(row+1)+'. ' + esc(v.name) + '</strong></td>' +
             p.slots.map((sl,i) => {
@@ -1518,7 +1522,7 @@
           const slot=p.slots.find(x=>x.id===b.dataset.delSlot);
           if(!slot)return;
           const event=state.events.find(e=>related(p,e)&&e.date===slot.date&&e.start===slot.start&&e.end===slot.end);
-          if(!confirm("Zeitfenster "+slot.date+" · "+slot.start+" mit allen zugehörigen Antworten entfernen?"+(event?" Die Buchung bleibt als eigener Termin erhalten.":"")))return;
+          if(!confirm("Zeitfenster "+slotDate(slot)+" · "+slotTime(slot)+" mit allen zugehörigen Antworten entfernen?"+(event?" Die Buchung bleibt als eigener Termin erhalten.":"")))return;
           if(event)detach(event,p);
           if(p.chosen===slot.id)p.chosen="";
           (p.deletedSlots??=[]).push(b.dataset.delSlot);
@@ -1551,13 +1555,15 @@
         const cls = cur === "yes" ? "vote-yes" : (cur === "maybe" ? "vote-maybe" : "vote-no");
         const lbl = cur === "yes" ? "✓ Ja" : (cur === "maybe" ? "~ Wenn's sein muss" : "✕ Nein");
         return '<button type="button" class="btn-sm ' + cls + '" data-draft-slot="' + esc(sl.id) + '">' +
-          esc(sl.date.slice(5)) + ' ' + esc(sl.start) + ' · ' + lbl + '</button>';
+          '<span>'+esc(slotDate(sl))+'</span><span>'+esc(slotTime(sl))+'</span><span>'+lbl+'</span></button>';
       }).join("");
       draftBox.querySelectorAll("[data-draft-slot]").forEach(b => b.onclick = () => {
         const sid = b.dataset.draftSlot;
         const order = ["yes", "maybe", "no"];
         state.draftVote[sid] = order[(order.indexOf(state.draftVote[sid] || "yes") + 1) % 3];
+        const focused=document.activeElement===b;
         renderPoll();
+        if(focused)Array.from(draftBox.children).find(button=>button.dataset.draftSlot===sid)?.focus({preventScroll:true});
       });
     }
 
@@ -2147,7 +2153,7 @@
             if(!validPoll(data.poll))throw Error();
             state.events=[];state.poll=data.poll;if(state.poll.hiddenVotes)state.poll.votes=[]
           }else if(confirm("Snapshot lokal zusammenführen?")){if(await importTogether(data)!==null)await persist(false,true)}
-          if (hash.startsWith("#poll=")) { state.view = "poll"; const b = document.getElementById("pollModeBanner"); b.hidden = false; b.textContent = "Geteilte Terminumfrage geladen: Gib unten deinen Namen & deine Verfügbarkeit ein und klicke auf „Antwort-Link kopieren (#vote=)“, um deine Stimme zurückzusenden."; }
+          if (hash.startsWith("#poll=")) { state.view = "poll"; const b = document.getElementById("pollModeBanner"); b.hidden = false; b.textContent = "Wähle deine Zeiten und gib deinen Namen ein. Mit „Link mit eigener Stimme kopieren“ kannst du deine Antwort an die Umfrageleitung zurücksenden."; }
           showToast(hash.startsWith("#poll=") ? "Terminumfrage aus Link geladen" : "Snapshot geladen");
         } catch {showToast("Einladung ungültig oder beschädigt")}
       } else if (!saved) {
