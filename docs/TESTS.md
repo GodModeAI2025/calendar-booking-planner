@@ -85,3 +85,7 @@ Die Aktionsnamen bezeichnen Zeile, Zeitfenster und Wirkung ohne Personennamen. D
 ## Antworten wiederhergestellter Zeitfenster zusammenführen
 
 Im Kalender-Backup unterscheiden sich fehlende und explizite Antworten. Bei gleichem Zeitstempel entscheidet für abweichende Werte die gewählte Fassung. Gelöschte Personen bleiben entfernt. Der Test vergleicht die Antworten und den heruntergeladenen Siegertermin nach einem erneuten Laden.
+
+## Termine im Wochenraster mit einer eigenen Schaltfläche anlegen
+
+Jede Zelle bietet eine Neuanlage mit Datum und Uhrzeit oder Ganztag. Bestehende Termine bleiben eigenständige Aktionen. Die Tests prüfen Tastatur, Maus, Touch und Abbruch.

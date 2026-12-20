@@ -203,14 +203,40 @@ async function main(engine){
   const press=async sel=>width===320?edit.tap(sel):edit.click(sel)
   await edit.evaluate(()=>testApi.state.cursor=new Date(2026,11,31,12))
   await press('[data-view=week]')
+  assert.equal(await edit.locator('.week-slot[tabindex]').count(),0)
+  assert.equal(await edit.locator('.week-slot > button[data-add-hour]').count(),175)
+  assert.equal(await edit.locator('.week-slot button button, .week-slot [role=button] button').count(),0)
+  for(const hour of ['all','09','23']){
+   const name='Termin am 31.12.2026 '+(hour==='all'?'ganztägig':'um '+hour+':00')+' anlegen'
+   const target=edit.getByRole('button',{name,exact:true})
+   assert.equal(await target.count(),1)
+   for(const key of ['Enter','Space']){
+    await target.press(key)
+    assert.equal(await edit.inputValue('#evDate'),'2026-12-31')
+    assert.equal(await edit.isChecked('#allDay'),hour==='all')
+    if(hour!=='all')assert.equal(await edit.inputValue('#evStart'),hour+':00')
+    await edit.keyboard.press('Escape')
+    await edit.waitForFunction(()=>!document.querySelector('dialog[open]'))
+    assert.ok(await target.evaluate(el=>el===document.activeElement))
+   }
+  }
   for(const [hour,day] of [['all',true],['23',false]]){
-   await press('.week-slot[data-date="2026-12-31"][data-hour="'+hour+'"]')
+   await press('.week-slot[data-date="2026-12-31"][data-hour="'+hour+'"] > button[data-add-hour]')
    assert.equal(await edit.isChecked('#allDay'),day)
    assert.equal(await edit.inputValue('#evEnd'),'00:00')
    assert.equal(await edit.inputValue('#endDate'),'2027-01-01')
    await edit.fill('#evTitle','Wechsel '+hour);await press('#eventForm [type=submit]')
    await edit.waitForSelector('#eventDialog',{state:'hidden'})
   }
+  const filled=edit.locator('.week-slot[data-date="2026-12-31"][data-hour="23"]')
+  assert.equal(await filled.getByRole('button').count(),2)
+  await filled.getByRole('button',{name:'Termin am 31.12.2026 um 23:00 anlegen',exact:true}).press('Space')
+  assert.equal(await edit.inputValue('#evTitle'),'')
+  assert.equal(await edit.inputValue('#evStart'),'23:00')
+  await edit.keyboard.press('Escape')
+  await filled.locator('[data-ev]').press('Enter')
+  assert.equal(await edit.inputValue('#evTitle'),'Wechsel 23')
+  await edit.keyboard.press('Escape')
   await press('[data-view=day]')
   assert.match(await edit.innerText('#calendarBody'),/Wechsel all.*Wechsel 23/s)
   await edit.reload();await edit.waitForFunction(()=>testApi.state.events.filter(x=>x.title.startsWith('Wechsel')).length===2)
