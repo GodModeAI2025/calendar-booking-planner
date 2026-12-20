@@ -896,7 +896,7 @@
         dialog.id="pollChoice";dialog.setAttribute("aria-label","Umfragefassungen vergleichen");
         dialog.style.maxWidth="min(36rem,calc(100vw - 24px))";
         const heading=document.createElement("h2");heading.textContent="Abweichende Umfragefassungen";
-        const info=document.createElement("p");info.textContent="Titel, Gleichstandswahl und zugehörigen Termin gemeinsam auswählen. Die Stimmen werden zusammengeführt. Abbrechen lässt den gesamten Bestand unverändert.";
+        const info=document.createElement("p");info.textContent="Titel, Gleichstandswahl und zugehörigen Termin gemeinsam auswählen. Fehlende Antworten auf wiederhergestellte Zeitfenster werden ergänzt. Bei unterschiedlichen Antworten zählt die jüngere Stimme, bei gleichem Zeitstempel die ausgewählte Fassung. Gelöschte Personen bleiben entfernt. Verdeckte Umfragen bleiben bis zum Aufdecken verdeckt. Abbrechen lässt den gesamten Bestand unverändert.";
         dialog.append(heading,info);
         for(const [key,name,item] of [["local","Lokale Fassung",local],["file","Dateifassung",incoming]]){
           const text=document.createElement("p"),button=document.createElement("button");
@@ -919,13 +919,20 @@
       const local=pollEdition(state.poll,state.events),incoming=pollEdition(data.poll,data.events);
       const compare=x=>JSON.stringify([x.title,x.location,x.description,x.chosen,x.hiddenVotes,
         x.slot?.date,x.slot?.start,x.slot?.end,x.mismatch,x.event?.date,x.event?.start,x.event?.end,x.event?.id,x.event?.title,x.event?.notes,x.event?.attendees]);
-      if(!incoming.mismatch&&!local.mismatch&&compare(local)===compare(incoming))return mergeWorkspace(data);
+      const localVotes=new Map(state.poll.votes.map(v=>[v.id,v]));
+      const disputed=data.poll.votes.some(v=>{
+        const old=localVotes.get(v.id);
+        if(!old||state.poll.deletedVotes?.includes(v.id)||data.poll.deletedVotes?.includes(v.id))return false;
+        return (Date.parse(old.updatedAt)||0)===(Date.parse(v.updatedAt)||0)&&
+          Object.entries(v.choices).some(([id,answer])=>Object.hasOwn(old.choices,id)&&old.choices[id]!==answer)
+      });
+      if(!disputed&&!incoming.mismatch&&!local.mismatch&&compare(local)===compare(incoming))return mergeWorkspace(data);
       const choice=await askPollChoice(local,incoming);
       if(!choice)return null;
       if(compare(local)!==compare(pollEdition(state.poll,state.events)))throw Error("Die Umfrage hat sich inzwischen geändert. Bitte nochmals prüfen.");
-      return mergeWorkspace(data,choice==="file"?incoming:local)
+      return mergeWorkspace(data,choice==="file"?incoming:local,choice)
     }
-    function mergeWorkspace(inc,selected=null) {
+    function mergeWorkspace(inc,selected=null,choice="local") {
       if(!validWorkspace(inc))throw Error("Ungültige Kalenderdaten");
       const prior=structuredClone({events:state.events,poll:state.poll,deletedEvents:state.deletedEvents,otherPolls:state.otherPolls});
       try{
@@ -939,10 +946,10 @@
             if(!poll.slots.some(x=>x.id===chosen.id))poll.slots.push(structuredClone(chosen))
           }
         }
-        let added=applyWorkspace(input);
+        applyWorkspace(input,choice);
         if(selected){
           const {event,slot,mismatch,...details}=selected;
-          Object.assign(state.poll,details);
+          Object.assign(state.poll,details,{hiddenVotes:!!(prior.poll.hiddenVotes||inc.poll.hiddenVotes)});
           if(slot)state.poll.slots=state.poll.slots.map(x=>x.id===slot.id?structuredClone(slot):x);
           state.events=state.events.filter(e=>!related(state.poll,e)&&(!event||e.id!==event.id));
           const independent=[...prior.events,...(inc.events||[])].filter(e=>e.detachedFromPoll===state.poll.id);
@@ -971,7 +978,7 @@
           Number(JSON.stringify(prior.deletedEvents)!==JSON.stringify(state.deletedEvents))
       }catch(error){Object.assign(state,prior);throw error}
     }
-    function applyWorkspace(inc) {
+    function applyWorkspace(inc,choice="local") {
       let count = 0;
       if (Array.isArray(inc.events)) {
         state.deletedEvents=[...new Set([...(state.deletedEvents||[]),...(inc.deletedEvents||[])])];
@@ -1010,7 +1017,19 @@
             const prev=p.votes.find(v=>v.id===vote.id);
             if(!vote.updatedAt)vote.updatedAt="1970-01-01T00:00:00Z";
             acceptVote({pollId:p.id,vote});
-            if(!prev||prev!==p.votes.find(v=>v.id===vote.id))count++
+            const accepted=p.votes.find(v=>v.id===vote.id);
+            if(!prev||prev!==accepted)count++;
+            if(prev){
+              // Das Entfernen eines Zeitfensters lässt den Zeitstempel der Zeile
+              // unverändert. Eine fehlende Zelle ist keine explizite Nein-Stimme.
+              const tie=(Date.parse(prev.updatedAt)||0)===(Date.parse(vote.updatedAt)||0);
+              const preferFile=tie?choice==="file":accepted!==prev;
+              const combined=preferFile?{...prev.choices,...vote.choices}:{...vote.choices,...prev.choices};
+              for(const slot of p.slots){
+                const id=slot.id;
+                if(Object.hasOwn(combined,id))accepted.choices[id]=combined[id]
+              }
+            }
           }
         }
       }
@@ -1773,7 +1792,7 @@
         if(!await persist(true,true))return;
         document.getElementById("ioDialog").close();
         render();
-        showToast("Zusammengeführt · " + added + " Änderungen");
+        showToast("Zusammengeführt · " + added + (added===1?" Änderung":" Änderungen"));
       } catch(error) { showToast(error instanceof SyntaxError?"Ungültige JSON-Datei":"Übernahme abgebrochen. Kalender, Umfrage und Buchungen prüfen."); }
     };
     document.getElementById("btnReplaceJson").onclick = async () => {

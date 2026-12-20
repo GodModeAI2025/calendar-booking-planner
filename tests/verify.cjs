@@ -296,9 +296,41 @@ async function main(engine){
    assert.equal(result.events.length,initial.events.length)
    assert.equal(result.poll.chosen,b===candidate?'sl-3':changed.poll.chosen)
    assert.equal(result.poll.votes.length,initial.poll.votes.length)
+   const expected=b===candidate?initial:changed
+   assert.deepEqual(result.poll.votes.map(v=>v.choices),expected.poll.votes.map(v=>v.choices))
+   await test.reload();await test.waitForTimeout(260)
+   await test.click('[data-view=poll]')
+   const dl=test.waitForEvent('download')
+   await test.click('#btnExportWinnerIcs')
+   const text=fs.readFileSync(await (await dl).path(),'utf8')
+   const slot=initial.poll.slots[b===candidate?2:1]
+   assert.ok(text.includes('DTSTART:'+slot.date.replaceAll('-','')+'T'+slot.start.replace(':','')+'00'))
    await file(b,false,b===legacy?'file':null)
    assert.deepEqual(await snapshot(),result)
    assert.match(await test.innerText('#toast'),/0 Änderungen/)
+  }
+  if(operation==='delete'){
+   const newer=structuredClone(changed)
+   const removed=newer.poll.votes.pop()
+   newer.poll.deletedVotes=[removed.id]
+   newer.poll.votes[0].choices['sl-1']='no'
+   newer.poll.votes[0].updatedAt='2098-01-01T10:00:00Z'
+   newer.poll.hiddenVotes=true
+   await file(newer,true);await file(candidate)
+   const restored=await snapshot()
+   assert.equal(restored.poll.hiddenVotes,true)
+   assert.equal(restored.poll.votes.length,newer.poll.votes.length)
+   assert.ok(!restored.poll.votes.some(v=>v.id===removed.id))
+   assert.equal(restored.poll.votes[0].choices['sl-1'],'no')
+   assert.equal(restored.poll.votes[0].choices['sl-3'],'yes')
+   assert.deepEqual(await test.evaluate(()=>testApi.invitation().votes),[])
+   const conflict=structuredClone(candidate)
+   conflict.poll.votes[0].choices['sl-3']='no'
+   await file(candidate,true);await file(conflict,false,'local')
+   assert.equal((await snapshot()).poll.votes[0].choices['sl-3'],'yes')
+   await file(conflict)
+   assert.equal((await snapshot()).poll.votes[0].choices['sl-3'],'no')
+   assert.match(await test.innerText('#toast'),/· 1 Änderung$/)
   }
   await test.context().close()
  }
