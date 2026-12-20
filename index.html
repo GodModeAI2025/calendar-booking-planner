@@ -1282,29 +1282,30 @@
         winBanner.hidden = true;
       }
 
+      const slotLabel=(sl,index)=>"Zeitfenster "+(index+1)+" · "+parseDate(sl.date).toLocaleDateString("de-DE")+" · "+sl.start+"–"+sl.end;
       const wrap = document.getElementById("pollTableWrap");
       if (!p.slots.length) {
         wrap.innerHTML = '<div style="color:var(--sub);padding:12px 0">Noch keine Zeitfenster definiert.</div>';
       } else {
         wrap.innerHTML = '<table><thead><tr><th>Teilnehmende (' + p.votes.length + ')</th>' +
-          p.slots.map(sl => {
+          p.slots.map((sl,i) => {
             const sc = scores[sl.id];
             const isWin = !p.hiddenVotes && best && best.id === sl.id && bestPts > 0;
             const dObj = parseDate(sl.date);
             return '<th style="' + (isWin ? "background:#e8f5f1" : "") + '"><div>' + dObj.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) + (isWin ? '<span class="winner-badge">★ Gewinner</span>' : "") + '</div>' +
               '<div style="font-weight:600;color:var(--ink)">' + esc(sl.start) + '–' + esc(sl.end) + '</div>' +
               '<div style="font-size:11px;margin-top:2px">' + (p.hiddenVotes ? "Verdeckt" : (sc.yes + "× Ja · " + sc.maybe + "× Vllt")) + ' ' +
-              '<button type="button" class="btn-sm" data-del-slot="' + esc(sl.id) + '" style="padding:1px 5px;font-size:10px;margin-left:4px" title="Zeitfenster '+esc(sl.date)+' · '+esc(sl.start)+' entfernen">Entfernen</button></div></th>';
+              '<button type="button" class="btn-sm" data-del-slot="' + esc(sl.id) + '" aria-label="Entfernen · '+esc(slotLabel(sl,i))+'" style="padding:1px 5px;font-size:10px;margin-left:4px" title="Zeitfenster '+esc(sl.date)+' · '+esc(sl.start)+' entfernen">Entfernen</button></div></th>';
           }).join("") + '<th></th></tr></thead><tbody>' +
-          p.votes.map(v => '<tr><td><strong>' + esc(v.name) + '</strong></td>' +
-            p.slots.map(sl => {
+          p.votes.map((v,row) => '<tr><td><strong>'+(row+1)+'. ' + esc(v.name) + '</strong></td>' +
+            p.slots.map((sl,i) => {
               if (p.hiddenVotes) return '<td><span class="cat-chip" style="display:block;text-align:center;color:var(--sub)">Verdeckt</span></td>';
               const c = v.choices[sl.id] || "no";
               const txt = c === "yes" ? "✓ Ja" : (c === "maybe" ? "~ Wenn's sein muss" : "✕ Nein");
               const cls = c === "yes" ? "vote-yes" : (c === "maybe" ? "vote-maybe" : "vote-no");
-              return '<td><button type="button" class="vote-btn ' + cls + '" data-cycle="' + esc(v.id) + '|' + esc(sl.id) + '">' + txt + '</button></td>';
+              return '<td><button type="button" class="vote-btn ' + cls + '" aria-label="'+esc(txt)+' · Zeile '+(row+1)+' · '+esc(slotLabel(sl,i))+(participant?'':' · Antwort ändern')+'" data-cycle="' + esc(v.id) + '|' + esc(sl.id) + '">' + txt + '</button></td>';
             }).join("") +
-            '<td><button type="button" class="btn-sm" data-del-vote="' + esc(v.id) + '" title="Stimme in Zeile '+(p.votes.indexOf(v)+1)+(p.hiddenVotes?'':' · '+esc(v.name))+' entfernen">Entfernen</button></td></tr>'
+            '<td><button type="button" class="btn-sm" data-del-vote="' + esc(v.id) + '" aria-label="Entfernen · Stimme in Zeile '+(row+1)+'" title="Stimme in Zeile '+(row+1)+' entfernen">Entfernen</button></td></tr>'
           ).join("") + '</tbody></table>';
 
         wrap.querySelectorAll("[data-del-slot]").forEach(b => b.onclick = async () => {

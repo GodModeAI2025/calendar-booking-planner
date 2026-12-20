@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),pw=require('playwright'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{pathToFileURL}=require('node:url')
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'offline-test-')),src=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),file=path.join(dir,'index.html'),url=pathToFileURL(file).href
 const errors=[],requests=[]
-const hooks='dbSet,state,parseIcsText,mergeWorkspace,acceptVote,invitation,getWinningSlot,compressJson,mergeVotePayload,attach:wireDc,packet,persist,exportIcs'
+const hooks='renderPoll,dbSet,state,parseIcsText,mergeWorkspace,acceptVote,invitation,getWinningSlot,compressJson,mergeVotePayload,attach:wireDc,packet,persist,exportIcs'
 const cut=src.lastIndexOf('})();',src.indexOf('// Native Schaltflächen')-1)
 assert.ok(cut>0)
 fs.writeFileSync(file,src.slice(0,cut)+'\nwindow.testApi={'+hooks+'};\n'+src.slice(cut))
@@ -417,6 +417,45 @@ async function main(engine){
  assert.ok(await denied.isVisible('#writeProblem'))
  assert.doesNotMatch(await denied.locator('body').innerText(),/Lokal gespeichert/)
  await denied.context().close()
+ {
+  const screen=await page()
+  await screen.setViewportSize({width:320,height:800})
+  await screen.click('[data-view=poll]')
+  await screen.evaluate(()=>{
+   const p=testApi.state.poll
+   p.hiddenVotes=false
+   p.votes.forEach(v=>v.name='Gleich')
+   testApi.renderPoll()
+  })
+  const button=screen.locator('[data-cycle]').nth(3),key=await button.getAttribute('data-cycle')
+  const text=await button.innerText()
+  const name=await button.getAttribute('aria-label')
+  assert.ok(name?.startsWith(text+' · Zeile 2 · Zeitfenster 1 · '))
+  assert.match(name,/Antwort ändern$/)
+  const target=screen.getByRole('button',{name,exact:true})
+  assert.equal(await target.count(),1)
+  const votes=()=>screen.evaluate(()=>testApi.state.poll.votes.map(v=>v.choices))
+  const old=await votes()
+  await target.press('Enter')
+  await screen.waitForFunction(([key,txt])=>Array.from(document.querySelectorAll('[data-cycle]')).find(el=>el.dataset.cycle===key)?.innerText!==txt,[key,text])
+  const next=await votes()
+  assert.deepEqual(old[0],next[0])
+  assert.deepEqual(Object.keys(next[1]).filter(x=>old[1][x]!==next[1][x]),[key.split('|')[1]])
+  assert.equal(await screen.getByRole('button',{name:/^Entfernen · Zeitfenster 2 · /}).count(),1)
+  await screen.evaluate(()=>{testApi.state.poll.hiddenVotes=true;testApi.renderPoll()})
+  assert.equal(await screen.locator('[data-cycle]').count(),0)
+  const del=screen.getByRole('button',{name:'Entfernen · Stimme in Zeile 2',exact:true})
+  assert.equal(await del.count(),1)
+  await del.click()
+  assert.deepEqual(await votes(),next)
+  screen.removeAllListeners('dialog')
+  screen.on('dialog',d=>d.accept())
+  await del.click()
+  await screen.waitForFunction(()=>document.querySelectorAll('[data-del-vote]').length===2)
+  assert.deepEqual(await votes(),[next[0],next[2]])
+  assert.ok(await screen.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+  await screen.context().close()
+ }
  assert.deepEqual(errors,[]);assert.deepEqual(requests,[])
  console.log(engine,'OK')
  }finally{await browser.close()}
