@@ -89,3 +89,7 @@ Im Kalender-Backup unterscheiden sich fehlende und explizite Antworten. Bei glei
 ## Termine im Wochenraster mit einer eigenen Schaltfläche anlegen
 
 Jede Zelle bietet eine Neuanlage mit Datum und Uhrzeit oder Ganztag. Bestehende Termine bleiben eigenständige Aktionen. Die Tests prüfen Tastatur, Maus, Touch und Abbruch.
+
+## Uhrzeiten im Wochenraster beim Scrollen sichtbar halten
+
+Bei der letzten Tagesspalte bleibt die Uhrzeit links im Bild. Die Prüfung kontrolliert die letzte Stunde und den Abstand zwischen der Zeitspalte und der Schaltfläche.

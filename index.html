@@ -247,7 +247,10 @@
 .month-grid{grid-template-columns:repeat(7,minmax(0,1fr));min-width:730px}
 .month-cell,.ev-chip{min-width:0}
 .ev-chip{max-width:100%}
-.week-wrap{max-height:70dvh}
+.week-wrap{max-height:70dvh;scroll-padding:44px 4px 4px 64px}
+.week-grid{min-width:901px}
+.week-time,.week-head:first-child{position:sticky;left:0;background:var(--surface);z-index:2}
+.week-head:first-child{top:0;z-index:3}
 .week-head{position:sticky;top:0;z-index:1}
 
     @media screen {
