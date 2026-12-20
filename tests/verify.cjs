@@ -151,6 +151,58 @@ async function checkVoteCode(page,engine){
   console.log('Antwort, Jahreswechsel und gleichzeitiger Beginn OK')
  }finally{await guest.context().close();await host.context().close()}
 }
+async function filterFocus(browser,engine,url,source,width,web){
+ const context=await browser.newContext({viewport:{width,height:860},timezoneId:'Europe/Berlin'})
+ const log={engine,width,web}
+ try{
+  const target=web?'https://offline.invalid/calendar/index.html':url
+  await context.route(/^https?:/,r=>r.request().url()===target?r.fulfill({contentType:'text/html',body:source}):r.abort())
+  const a=await context.newPage(),b=await context.newPage()
+  const key=engine==='webkit'?'Alt+Tab':'Tab'
+  for(const p of [a,b]){
+   p.setDefaultTimeout(5800)
+   await p.goto(target)
+   await p.waitForSelector('.month-grid')
+  }
+  await b.focus('[data-view=month]');await b.keyboard.press(key);await b.keyboard.press('Enter')
+  await b.waitForSelector('.week-wrap')
+  const selected=()=>b.evaluate(()=>document.activeElement.dataset.cat||document.activeElement.id||document.activeElement.tagName)
+  const nav=async()=>{
+   await b.focus('#btnToday')
+   for(const expected of ['btnNext','meeting','workshop','focus','resource']){
+    await b.keyboard.press(key)
+    assert.equal(await selected(),expected)
+   }
+  }
+  await nav()
+  const location=()=>b.evaluate(()=>{
+   const week=document.querySelector('.week-wrap')
+   return [scrollX,scrollY,week.scrollLeft,week.scrollTop]
+  })
+  await b.evaluate(()=>{const w=document.querySelector('.week-wrap');w.scrollTop=94;w.scrollLeft=110})
+  const start=await location()
+  log.enterMs=Math.round(await b.evaluate(()=>performance.now()))
+  await b.waitForTimeout(1100)
+  log.first=await selected();log.scroll=JSON.stringify(start)===JSON.stringify(await location())
+  await b.keyboard.press(key);log.next=await selected()
+  await nav()
+  await a.click('#btnNewEvent');await a.fill('#evTitle','Paralleltest Filter')
+  await a.click('#eventForm [type=submit]');await a.waitForSelector('#eventDialog',{state:'hidden'})
+  await b.bringToFront()
+  await b.locator('.week-slot [data-ev]').filter({hasText:'Paralleltest Filter'}).waitFor({state:'attached'})
+  await b.waitForTimeout(900)
+  log.changed=await selected()
+  await b.keyboard.press(key);log.after=await selected()
+  {
+   assert.equal(log.first,'resource',JSON.stringify(log));assert.ok(log.scroll)
+   assert.equal(log.next,'private');assert.equal(log.changed,'resource');assert.equal(log.after,'private')
+   await b.keyboard.press('Enter')
+   assert.equal(await selected(),'private')
+   assert.equal(await b.getAttribute('[data-cat=private]','aria-pressed'),'false')
+  }
+  return log
+ }finally{await context.close()}
+}
 async function parallelFocus(browser,engine,url,width){
  const context=await browser.newContext({viewport:{width,height:840},colorScheme:width===320?'dark':'light',timezoneId:'Europe/Berlin'})
  const log=[]
@@ -264,6 +316,7 @@ async function main(engine){
   return p
  }
  try{
+ for(const width of [1360,390])for(const web of [false,true])await filterFocus(browser,engine,url,src,width,web)
  await checkVoteCode(page,engine)
  await twoWindows(browser,url,src,fileAction)
  for(const width of [320,390])await parallelFocus(browser,engine,url,width)

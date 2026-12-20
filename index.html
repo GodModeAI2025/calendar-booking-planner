@@ -790,6 +790,14 @@
       if(location.protocol!=="file:"||(participant))return;
       try{localStorage.setItem(fileKey+":"+(""),fileTab+":"+Date.now()+":"+Math.random())}catch{}
     }
+    // Beim ersten Dateiabgleich ist der geladene Bestand häufig schon aktuell.
+    // Lokale Auswahl, Scrollposition und Fokus gehören nicht zum gemeinsamen Bestand.
+    function showStoredWorkspace(current){
+      if(participant||!current?.poll||!Array.isArray(current.events))return;
+      const next={events:current.events,deletedEvents:current.deletedEvents||[],otherPolls:current.otherPolls||[],poll:current.poll};
+      if(Object.keys(next).every(key=>JSON.stringify(next[key])===JSON.stringify(state[key])))return;
+      Object.assign(state,next);render()
+    }
     async function readFileChanges(){
       if(location.protocol!=="file:"||readActive||(participant))return;
       const key=fileKey+":"+("");
@@ -803,8 +811,7 @@
           if(busy())return false;
           const current=await dbGet("workspace");
           if(busy()||!current?.poll||!validWorkspace(current))return false;
-          state.events=current.events;state.deletedEvents=current.deletedEvents||[];
-          state.otherPolls=current.otherPolls||[];state.poll=current.poll;render();
+          showStoredWorkspace(current);
         })();
         if(applied!==false)lastRead=marker
       }catch{lastRead=marker;showToast("Lokale Aktualisierung fehlgeschlagen. Daten prüfen.")}finally{readActive=false}
@@ -928,9 +935,7 @@
       if(participant)return;
       if(e.data?.type==="refresh"){
         const current=await dbGet("workspace");
-        if(current&&Array.isArray(current.events)&&current.poll){
-          state.events=current.events;state.deletedEvents=current.deletedEvents||[];state.otherPolls=current.otherPolls||[];state.poll=current.poll;render()
-        }
+        showStoredWorkspace(current)
       }else if(e.data?.type==="vote"){
         try{await receive(e.data)}catch{showToast("Antwort passt nicht zur Umfrage")}
       }
@@ -1175,16 +1180,22 @@
 
     function renderCatFilters() {
       const box = document.getElementById("catFilters");
-      box.innerHTML = Object.entries(CATS).map(([k, info]) =>
-        '<button type="button" class="cat-chip' + (state.activeCats.has(k) ? " on" : "") + '" data-cat="' + k + '">' + esc(info.label) + '</button>'
-      ).join("");
-      box.querySelectorAll("button").forEach(b => {
-        b.onclick = () => {
-          const k = b.dataset.cat;
-          if (state.activeCats.has(k)) state.activeCats.delete(k); else state.activeCats.add(k);
-          render();
-        };
-      });
+      if(!box.children.length){
+        for(const [key,info] of Object.entries(CATS)){
+          const chip=document.createElement("button");
+          chip.type="button";chip.className="cat-chip";chip.dataset.cat=key;chip.textContent=info.label;
+          chip.onclick=()=>{
+            if(state.activeCats.has(key))state.activeCats.delete(key);else state.activeCats.add(key);
+            render()
+          };
+          box.append(chip)
+        }
+      }
+      for(const chip of box.children){
+        const enabled=state.activeCats.has(chip.dataset.cat);
+        chip.classList.toggle("on",enabled);
+        chip.setAttribute("aria-pressed",String(enabled))
+      }
     }
 
     function renderMonth() {
