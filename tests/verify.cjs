@@ -56,6 +56,26 @@ async function main(engine){
   await visitor.context().close();await leader.context().close()
  }
  const p=await page(),click=s=>p.locator(s).click(),fill=(s,v)=>p.locator(s).fill(v),val=s=>p.inputValue(s),txt=s=>p.locator(s).textContent()
+ const actionPage=await page()
+ for(const width of [320,1366]){
+  await actionPage.setViewportSize({width,height:820})
+  await actionPage.click('[data-view=week]')
+  const card=actionPage.locator('.week-slot [data-ev]').first()
+  assert.match(await card.ariaSnapshot(),/button .*Termin bearbeiten/)
+  assert.equal(await card.locator('button').count(),0)
+  await card.evaluate(el=>{el.activations=0;if(!el.counted)el.addEventListener('click',()=>el.activations++);el.counted=true})
+  for(const key of ['Enter','Space']){
+   await card.focus();await actionPage.keyboard.press('Shift+Tab');await actionPage.keyboard.press('Tab')
+   assert.ok(await card.evaluate(el=>document.activeElement===el))
+   await actionPage.keyboard.press(key)
+   await actionPage.waitForSelector('dialog[open]')
+   assert.ok((await card.getAttribute('aria-label')).includes(await actionPage.inputValue('#evTitle')))
+   await actionPage.keyboard.press('Escape');await actionPage.waitForFunction(()=>!document.querySelector('dialog[open]'))
+   assert.ok(await card.evaluate(el=>document.activeElement===el))
+  }
+  assert.equal(await card.evaluate(el=>el.activations),2)
+ }
+ await actionPage.context().close()
  const additional=await page()
  await additional.click('[data-view=week]')
  const addMore=additional.locator('[data-more-event]').first()
