@@ -206,6 +206,15 @@ async function main(engine){
   assert.equal(await edit.locator('.week-slot[tabindex]').count(),0)
   assert.equal(await edit.locator('.week-slot > button[data-add-hour]').count(),175)
   assert.equal(await edit.locator('.week-slot button button, .week-slot [role=button] button').count(),0)
+  const bottom=edit.locator('.week-slot[data-hour="23"] [data-add-hour]').last()
+  await bottom.focus()
+  await bottom.evaluate(el=>el.scrollIntoView({block:'nearest',inline:'nearest'}))
+  assert.ok(await bottom.evaluate(el=>{
+   const rail=document.querySelector('.week-wrap').getBoundingClientRect()
+   const time=Array.from(document.querySelectorAll('.week-time')).at(-1).getBoundingClientRect()
+   const button=el.getBoundingClientRect()
+   return time.left>=rail.left-1&&time.right<=button.left+1&&button.right<=rail.right+1&&button.bottom<=rail.bottom+1
+  }),'Zeitspalte und letzte Schaltfläche beim Scrollen sichtbar')
   for(const hour of ['all','09','23']){
    const name='Termin am 31.12.2026 '+(hour==='all'?'ganztägig':'um '+hour+':00')+' anlegen'
    const target=edit.getByRole('button',{name,exact:true})
