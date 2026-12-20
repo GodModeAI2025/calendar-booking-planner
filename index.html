@@ -301,7 +301,7 @@
     .week-slot button[data-add-hour]{min-height:44px;width:100%;max-width:100%;white-space:normal;overflow-wrap:normal}
     .week-slot .free-hour{flex:1;background:transparent;color:var(--sub);border:0;font:inherit;font-size:18px}
     .week-slot .free-hour:hover,.week-slot .free-hour:focus-visible{color:var(--ink);background:var(--pale)}
-    .week-slot button:focus-visible{outline-offset:-3px}
+    .week-slot :is(button,[data-ev]):focus-visible{outline-offset:-3px}
     @media print{.week-slot button[data-add-hour]{display:none}}
     #pollTableWrap button[data-del-slot]{min-height:44px;font-size:13px!important}
   </style>
@@ -1144,6 +1144,22 @@
       html += '</div></div>';
       const body = document.getElementById("calendarBody");
       body.innerHTML = html;
+      const week = body.querySelector(".week-wrap");
+      week.addEventListener("focusin", event => {
+        const slot = event.target.closest(".week-slot");
+        if (!slot || !event.target.matches(":focus-visible")) return;
+        // Auch teilweise sichtbare Ziele ganz zwischen den fixierten Achsen aufdecken.
+        const header = week.querySelector(".week-head").getBoundingClientRect();
+        const viewport = week.getBoundingClientRect();
+        const right = viewport.left + week.clientWidth;
+        const bottom = viewport.top + week.clientHeight;
+        const cell = slot.getBoundingClientRect();
+        const row = cell.height <= bottom - header.bottom ? cell : event.target.getBoundingClientRect();
+        if (cell.left < header.right) week.scrollLeft -= Math.ceil(header.right - cell.left);
+        else if (cell.right > right) week.scrollLeft += Math.ceil(cell.right - right);
+        if (row.top < header.bottom) week.scrollTop -= Math.ceil(header.bottom - row.top);
+        else if (row.bottom > bottom) week.scrollTop += Math.ceil(row.bottom - bottom);
+      });
       body.querySelectorAll(".week-slot").forEach(slot => {
         slot.onclick = (e) => {
           const evEl = e.target.closest("[data-ev]");
