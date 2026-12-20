@@ -93,3 +93,7 @@ Jede Zelle bietet eine Neuanlage mit Datum und Uhrzeit oder Ganztag. Bestehende 
 ## Uhrzeiten im Wochenraster beim Scrollen sichtbar halten
 
 Bei der letzten Tagesspalte bleibt die Uhrzeit links im Bild. Die Prüfung kontrolliert die letzte Stunde und den Abstand zwischen der Zeitspalte und der Schaltfläche.
+
+## Fokussierte Termine und Stunden im Wochenraster vollständig zeigen
+
+Beim Navigieren mit der Tastatur bleibt der Fokus rechts der Zeitspalte und unter dem Wochentag sichtbar. Der Test durchläuft belegte und freie Ziele vorwärts und rückwärts und kontrolliert die Rückkehr aus dem Dialog.

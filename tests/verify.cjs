@@ -246,6 +246,39 @@ async function main(engine){
   await filled.locator('[data-ev]').press('Enter')
   assert.equal(await edit.inputValue('#evTitle'),'Wechsel 23')
   await edit.keyboard.press('Escape')
+  if(width===320){
+   const key=engine==='webkit'?'Alt+Tab':'Tab'
+   const targets=edit.locator('.week-slot :is([data-ev],[data-add-hour])')
+   const count=await targets.count()
+   await edit.locator('.week-wrap').focus()
+   const checkFocus=async index=>{
+    const visible=await edit.evaluate(index=>{
+     const el=document.querySelectorAll('.week-slot :is([data-ev],[data-add-hour])')[index]
+     if(document.activeElement!==el||!el.matches(':focus-visible'))return false
+     const slot=el.closest('.week-slot'), viewport=document.querySelector('.week-wrap')
+     const bounds=viewport.getBoundingClientRect(), corner=viewport.querySelector('.week-head').getBoundingClientRect()
+     const cell=slot.getBoundingClientRect()
+     return cell.left>=corner.right-1&&cell.right<=bounds.left+viewport.clientWidth+1&&
+      cell.top>=corner.bottom-1&&cell.bottom<=bounds.top+viewport.clientHeight+1
+    },index)
+    assert.ok(visible,'Fokus im Wochenraster bei Ziel '+index)
+   }
+   for(let index=0;index<count;index++){
+    await edit.keyboard.press(key)
+    await checkFocus(index)
+    if(index===3||index===count-1){
+     await edit.keyboard.press('Enter')
+     await edit.waitForSelector('#eventDialog[open]')
+     await edit.keyboard.press('Escape')
+     await edit.waitForSelector('#eventDialog',{state:'hidden'})
+     await checkFocus(index)
+    }
+   }
+   for(let index=count-2;index>=0;index--){
+    await edit.keyboard.press('Shift+'+key)
+    await checkFocus(index)
+   }
+  }
   await press('[data-view=day]')
   assert.match(await edit.innerText('#calendarBody'),/Wechsel all.*Wechsel 23/s)
   await edit.reload();await edit.waitForFunction(()=>testApi.state.events.filter(x=>x.title.startsWith('Wechsel')).length===2)
