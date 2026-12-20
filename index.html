@@ -408,6 +408,77 @@
     }
     @media print { .topbar .check-browser, #browserCheck, #browserCheck::backdrop { display: none !important; } }
     #browserCheck.check-fallback { position: fixed; inset: 0; margin: auto; height: fit-content; z-index: 9999; box-shadow: 0 0 0 100vmax #100d236b; }
+
+    /* WebMCP – Hilfe und Beispiele */
+    .topbar .wm-open, #webMcpHelp button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; border: 1px solid var(--edge); border-radius: 8px; padding: 7px 10px;
+      background: var(--surface); color: var(--ink); cursor: pointer;
+      font: 600 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .topbar .wm-open { flex: none; }
+    .topbar .wm-open svg { color: var(--key); }
+    .topbar .wm-open[hidden], #webMcpHelp [hidden], #webMcpHelp:not([open]) { display: none; }
+    .topbar .wm-open:hover, #webMcpHelp button:hover { border-color: var(--key); background: var(--pale); }
+    @media (pointer: coarse), (max-width: 620px) {
+      .topbar .wm-open, #webMcpHelp button { min-height: 44px; }
+    }
+    @media screen and (max-width: 620px) {
+      header.topbar > :is(.brand, .brand-group) {
+        display: grid; grid-template-columns: 34px minmax(0, .7fr) minmax(0, 1fr) 44px;
+        gap: 8px; align-items: center;
+      }
+      header.topbar > :is(.brand, .brand-group) > :first-child { grid-area: 1 / 1; }
+      header.topbar > :is(.brand, .brand-group) > :nth-child(2) { grid-area: 1 / 2 / 2 / -1; min-width: 0; }
+      header.topbar .check-browser { grid-area: 2 / 1 / 3 / 3; width: auto; margin: 0; padding: 4px; }
+      header.topbar .wm-open { grid-area: 2 / 3; padding-inline: 3px; }
+      header.topbar .github-link { grid-area: 2 / 4; }
+    }
+    #webMcpHelp {
+      box-sizing: border-box; width: min(544px, calc(100vw - 24px)); max-width: none; max-height: 90vh; max-height: 90dvh;
+      padding: 0; margin: auto; border: 1px solid var(--edge); border-radius: 20px;
+      box-shadow: 0 18px 70px #10092c38; background: var(--surface); color: var(--ink);
+      overflow-wrap: anywhere; font: .9rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #webMcpHelp[open] { display: flex; flex-direction: column; overflow: hidden; }
+    #webMcpHelp::backdrop { background: #100d236b; }
+    #webMcpHelp .wm-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex: none; padding: 15px 20px; border-bottom: 1px solid var(--edge);
+    }
+    #webMcpHelp .wm-close { flex: none; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+    #webMcpHelp .wm-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px; }
+    #webMcpHelp :is(h2,h3,p) { margin: 0; text-align: start; color: inherit; }
+    #webMcpHelp h2 { display: block; font-size: 1.25rem; line-height: 1.25; letter-spacing: -.025em; }
+    #webMcpHelp h3 { margin: 16px 0 4px; font-size: 1rem; letter-spacing: -.015em; }
+    #webMcpHelp .wm-status, #webMcpHelp .wm-note, #webMcpHelp .wm-info { color: var(--sub); font-size: .83rem; }
+    #webMcpHelp .wm-status { margin-top: 3px; }
+    #webMcpHelp .wm-example { padding: 14px 0; border-bottom: 1px solid var(--edge); }
+    #webMcpHelp .wm-error { color: var(--ink); margin: 0 0 8px; font-size: .85rem; font-weight: 600; }
+    #webMcpHelp .wm-prompt { font-size: .95rem; font-weight: 600; user-select: text; -webkit-user-select: text; }
+    #webMcpHelp .wm-info { margin: 5px 0 10px; }
+    #webMcpHelp .wm-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    #webMcpHelp .wm-tag { display: block; margin-bottom: 5px; font-size: .78rem; color: var(--key); font-weight: 600; }
+    #webMcpHelp code { font: .8rem/1.5 ui-monospace, Menlo, monospace; white-space: normal; word-break: break-word; }
+    #webMcpHelp .wm-address { display: block; padding: 8px; background: var(--bg); border-radius: 6px; user-select: all; -webkit-user-select: all; }
+    #webMcpHelp .wm-feedback:not(:empty) { background: var(--pale); color: var(--ink); padding: 10px 12px; margin: 12px 0 0; border-radius: 8px; }
+    #webMcpHelp details { margin: 6px 0; border: 0; background: transparent; padding: 0; }
+    #webMcpHelp summary { display: list-item; padding-block: 12px; min-height: 44px; font-weight: 600; cursor: pointer; color: var(--key); }
+    #webMcpHelp details p { margin: 5px 0 10px; }
+    #webMcpHelp a { display: inline-block; padding-block: 10px; min-height: 44px; color: var(--key); text-decoration: underline; }
+    #webMcpHelp .wm-content:focus-visible { outline-offset: -4px; }
+    #webMcpHelp .wm-run[aria-disabled] { cursor: progress; }
+    #webMcpHelp.wm-fallback { position: fixed; inset: 0; z-index: 9999; box-shadow: 0 0 0 100vmax #100d236b; }
+    @media (max-width: 460px), (max-height: 530px) {
+      #webMcpHelp .wm-bar { padding: 9px 14px; }
+      #webMcpHelp .wm-content { padding: 12px 14px; }
+      #webMcpHelp .wm-controls button { flex: 1 1 auto; }
+    }
+    @media (max-height: 260px) {
+      #webMcpHelp[open] { overflow-y: auto; }
+      #webMcpHelp .wm-content { flex-shrink: 0; }
+    }
+    @media print { .topbar .wm-open, #webMcpHelp, #webMcpHelp::backdrop { display: none !important; } }
   </style>
 </head>
 <body>
@@ -424,6 +495,10 @@
       </div>
       <button type="button" class="check-browser" id="testBrowser" aria-haspopup="dialog" aria-controls="browserCheck" hidden>
         <svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="14" rx="3"/><path d="M5.5 11H8l2-4 3.3 7 2.1-4H18M8 21h8m-4-3v3"/></svg><span>Browser testen</span>
+      </button>
+      <button type="button" class="wm-open" id="openWebMcp" aria-label="WebMCP – Hilfe und Beispiele" aria-haspopup="dialog" aria-controls="webMcpHelp" hidden>
+        <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="10" r="8.3"/><path d="M10 9v5M10 5.7v.1"/></svg>
+        WebMCP
       </button>
       <noscript>Für den Browsertest bitte JavaScript aktivieren.</noscript>
       <a class="github-link" href="https://github.com/GodModeAI2025/calendar-booking-planner" target="_blank" rel="noopener noreferrer"
@@ -711,6 +786,42 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="webMcpHelp" aria-labelledby="wmTitle" aria-describedby="wmIntro">
+    <div class="wm-bar">
+      <div>
+        <h2 id="wmTitle">WebMCP nutzen</h2>
+        <p class="wm-status" role="status">WebMCP ist hier nicht aktiv</p>
+      </div>
+      <button type="button" class="wm-close" aria-label="WebMCP-Hilfe schließen" autofocus>
+        <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l12 12M4 16L16 4"/></svg>
+      </button>
+    </div>
+    <div class="wm-content" tabindex="0" role="region" aria-label="Anleitung und Beispiele">
+      <p id="wmIntro">WebMCP ist eine experimentelle Schnittstelle. Damit kann ein KI-Assistent im Browser ausgewählte Funktionen dieser Seite aufrufen.</p>
+      <h3>So geht’s</h3>
+      <p>Lass diesen Tab geöffnet. Kopiere ein Beispiel, schließe die Hilfe und sende den Text an einen KI-Assistenten, der WebMCP in diesem Tab unterstützt.</p>
+      <div class="wm-example" data-tool="get_poll_summary">
+        <span class="wm-tag">Nur lesen · <code>get_poll_summary</code></span>
+        <p class="wm-prompt">Wie viele Termine und wie viele Zeitvorschläge für die Abstimmung gibt es?</p>
+        <p class="wm-info">Die Abfrage liefert zwei Zahlen. Termindetails, Namen und Stimmen sind nicht enthalten.</p>
+        <p class="wm-error" hidden>Dieses Werkzeug ist zurzeit nicht verfügbar.</p>
+        <div class="wm-controls">
+          <button type="button" class="wm-copy" aria-label="Beispiel kopieren – Termine und Vorschläge zählen">Beispiel kopieren</button>
+          <button type="button" class="wm-run" aria-label="Hier testen – Leseabfrage ohne KI-Assistenten" hidden>Hier testen</button>
+        </div>
+        <div class="wm-feedback" role="status" aria-atomic="true"></div>
+      </div>
+      <details>
+        <summary>WebMCP in Chrome einrichten</summary>
+        <p>Für einen Test am Computer kannst du in Chrome diese Adresse öffnen, sofern die Option verfügbar ist.</p>
+        <code class="wm-address" dir="ltr">chrome://flags/#enable-webmcp-testing</code>
+        <p>Sichere offene Arbeiten. Wähle „Enabled“, starte Chrome neu und öffne diese Seite erneut. Die Einstellung aktiviert die Schnittstelle. Für eigene Fragen brauchst du zusätzlich einen KI-Assistenten.</p>
+        <a href="https://developer.chrome.com/docs/ai/webmcp?hl=de#local_webmcp" target="_blank" rel="noopener noreferrer">Chrome-Anleitung öffnen (neuer Tab)</a>
+      </details>
+      <p class="wm-note">Der Anbieter deines Assistenten kann Anfragen und Ergebnisse verarbeiten. Du kannst die App auch ohne WebMCP nutzen.</p>
+    </div>
+  </dialog>
 
   <script>
   (() => {
@@ -2291,6 +2402,109 @@
 
   // Nur Zähler. Keine fremden Eingaben in gespeicherten Inhalten suchen.
   (() => {
+    const help = document.getElementById("webMcpHelp");
+    const trigger = document.getElementById("openWebMcp");
+    const examples = [...help.querySelectorAll(".wm-example")];
+    const query = examples[0];
+    const run = query.querySelector(".wm-run");
+    let session = 0;
+
+    function updateStatus() {
+      const ready = examples.filter(item => item.dataset.state === "ready").length;
+      const pending = examples.some(item => item.dataset.state === "pending");
+      const failed = examples.some(item => item.dataset.state === "failed");
+      help.querySelector(".wm-status").textContent = pending ? "Werkzeuge werden registriert …"
+        : ready === examples.length ? (ready === 1 ? "1 Werkzeug im Browser registriert" : ready + " Werkzeuge im Browser registriert")
+        : ready ? "1 von 2 Werkzeugen im Browser registriert"
+        : failed ? "Registrierung fehlgeschlagen. Lade die Seite neu."
+        : "WebMCP ist hier nicht aktiv";
+      for (const item of examples) {
+        item.querySelector(".wm-error").hidden = item.dataset.state !== "failed";
+      }
+      run.hidden = query.dataset.state !== "ready" || query.dataset.api !== "document";
+    }
+
+    // Only the read-only example in this document can run from the help dialog.
+    // Actions requiring confirmation remain solely in the original WebMCP handlers.
+    async function readExample(id) {
+      const context = document.modelContext;
+      const tool = (await context.getTools()).find(t =>
+        t.name === query.dataset.tool && (t.source ?? t.window) === window && t.annotations?.readOnlyHint === true);
+      if (!tool || !help.open || id !== session) throw new Error();
+      const raw = await context.executeTool(tool, {});
+      const value = typeof raw === "string" ? JSON.parse(raw) : raw;
+      const labels = {"events": "Termine", "slots": "Zeitvorschläge"};
+      const fields = Object.keys(labels);
+      if (!fields.every(key => Number.isSafeInteger(value?.[key]) && value[key] >= 0)) throw new Error();
+      return fields.map(key => labels[key] + " · " + value[key].toLocaleString("de-DE")).join(" / ");
+    }
+
+    const feedback = (item, message) => {
+      const output = item.querySelector(".wm-feedback");
+      output.textContent = message;
+      output.scrollIntoView({ block: "nearest" });
+    };
+    run.addEventListener("click", async () => {
+      if (run.hidden || run.hasAttribute("aria-disabled")) return;
+      const id = ++session;
+      run.setAttribute("aria-disabled", "true");
+      feedback(query, "Abfrage läuft …");
+      let timeout;
+      try {
+        const message = await Promise.race([
+          readExample(id),
+          new Promise((_, reject) => { timeout = setTimeout(reject, 5000); })
+        ]);
+        if (id === session) feedback(query, message);
+      } catch {
+        if (id === session) feedback(query, "Abfrage nicht möglich. Prüfe die WebMCP-Einstellung und lade die Seite neu.");
+      } finally {
+        clearTimeout(timeout);
+        if (id === session) { ++session; run.removeAttribute("aria-disabled"); }
+      }
+    });
+    for (const item of examples) {
+      item.querySelector(".wm-copy").addEventListener("click", async () => {
+        const id = session;
+        const prompt = item.querySelector(".wm-prompt");
+        try {
+          await navigator.clipboard.writeText(prompt.textContent);
+          if (id === session) feedback(item, "Beispiel kopiert. Füge es in deinen KI-Assistenten ein.");
+        } catch {
+          if (id !== session) return;
+          const range = document.createRange();
+          range.selectNodeContents(prompt);
+          const selection = getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          feedback(item, "Kopiere den markierten Beispieltext von Hand.");
+        }
+      });
+    }
+    function closeHelp() {
+      ++session;
+      if (typeof help.close === "function") help.close();
+      else help.removeAttribute("open");
+      trigger.focus({ preventScroll: true });
+    }
+    trigger.addEventListener("click", () => {
+      ++session;
+      run.removeAttribute("aria-disabled");
+      for (const out of help.querySelectorAll(".wm-feedback")) out.textContent = "";
+      help.querySelector("details").open = false;
+      if (typeof help.showModal === "function") help.showModal();
+      else { help.classList.add("wm-fallback"); help.setAttribute("open", ""); }
+      help.querySelector(".wm-content").scrollTop = 0;
+      help.querySelector(".wm-close").focus({ preventScroll: true });
+    });
+    help.querySelector(".wm-close").addEventListener("click", closeHelp);
+    help.addEventListener("cancel", e => { e.preventDefault(); closeHelp(); });
+    help.addEventListener("keydown", e => {
+      e.stopPropagation();
+      if (e.key === "Escape") { e.preventDefault(); closeHelp(); }
+    });
+    trigger.hidden = false;
+
     const register=(name,description,execute,schema={},readOnlyHint=true)=>{
       const inputSchema={type:'object',properties:schema,additionalProperties:false,required:Object.keys(schema)};
       const fields={"get_poll_summary": ["events", "slots"]}[name];
@@ -2299,14 +2513,30 @@
       ]));
       const outputSchema={type:"object",properties,required:fields,additionalProperties:false};
       const props={description,inputSchema,outputSchema,annotations:{readOnlyHint}};
+      const item = examples.find(row => row.dataset.tool === name);
+      const failed = () => {
+        item.dataset.state = "failed";
+        updateStatus();
+        showToast("Browser-Werkzeug nicht verfügbar · "+name);
+      };
       try {
-        const registered=typeof window.toolManager?.registerTool==='function'
+        const manager = typeof window.toolManager?.registerTool === "function";
+        const context = manager ? null : document.modelContext;
+        if (!manager && typeof context?.registerTool !== "function") return;
+        item.dataset.state = "pending";
+        item.dataset.api = manager ? "manager" :
+          typeof context.getTools === "function" && typeof context.executeTool === "function" ? "document" : "registration";
+        const registered = manager
           ? window.toolManager.registerTool({name,naturalLanguageProperties:{...props,title:description},execute})
-          : document.modelContext?.registerTool?.({name,...props,execute});
-        Promise.resolve(registered).catch(()=>showToast("Browser-Werkzeug nicht verfügbar · "+name))
-      } catch {showToast("Browser-Werkzeug nicht verfügbar · "+name)}
+          : context.registerTool({name,...props,execute});
+        Promise.resolve(registered).then(() => {
+          item.dataset.state = "ready";
+          updateStatus();
+        }, failed);
+      } catch { failed(); }
     };
     register('get_poll_summary','Anzahl der Termine und Terminoptionen ohne Stimmen',async(input={})=>{return {events:state.events.length,slots:state.poll?.slots?.length||0}});
+    updateStatus();
   })();
 
 
