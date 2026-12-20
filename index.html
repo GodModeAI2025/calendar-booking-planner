@@ -1033,7 +1033,7 @@
         html += '<div class="month-cell' + (isOther ? " other" : "") + (isToday ? " today" : "") + '" data-date="' + ds + '">' +
           '<button type="button" class="day-num" style="padding:0;border:none;min-height:26px" aria-label="'+day.toLocaleDateString("de-DE")+' · '+dayEvs.length+' Termine">' + day.getDate() + '</button>' +
           (dayEvs.length?'<span class="date-dot"></span>':'') +
-          dayEvs.map(e => '<div class="ev-chip ' + (CATS[e.category]?.cls || "cat-meeting") + '" data-ev="' + esc(e.id) + '">' + (e.allDay?"Ganztägig":esc(e.start)) + ' ' + esc(e.title) + '</div>').join("") +
+          dayEvs.map(e => '<div class="ev-chip ' + (CATS[e.category]?.cls || "cat-meeting") + '" role="button" aria-label="Termin bearbeiten · '+esc(e.title)+' · '+esc(e.date)+'" data-ev="' + esc(e.id) + '">' + (e.allDay?"Ganztägig":esc(e.start)) + ' ' + esc(e.title) + '</div>').join("") +
         '</div>';
       }
       html += '</div>';
@@ -1079,7 +1079,7 @@
           const ds = fmtDate(d);
           const slotEvs = evs.filter(e => occupiesDay(e,ds)&&(e.allDay?h===-1:h===(e.date===ds?Number((e.start||"00").slice(0,2)):0)));
           html += '<div class="week-slot" data-date="' + ds + '" data-hour="' + (h<0?"all":pad2(h)) + '" tabindex="0" aria-label="'+ds+' · '+hh+'">' +
-            slotEvs.map(e => '<div class="ev-chip ' + (CATS[e.category]?.cls || "cat-meeting") + '" data-ev="' + esc(e.id) + '">' + (e.allDay?"":esc(e.start)+"–"+esc(e.end)+" ") + esc(e.title) + '</div>').join("") +
+            slotEvs.map(e => '<div class="ev-chip ' + (CATS[e.category]?.cls || "cat-meeting") + '" role="button" aria-label="Termin bearbeiten · '+esc(e.title)+' · '+esc(e.date)+'" data-ev="' + esc(e.id) + '">' + (e.allDay?"":esc(e.start)+"–"+esc(e.end)+" ") + esc(e.title) + '</div>').join("") +
             (slotEvs.length?'<button type="button" class="btn-sm" data-more-event aria-label="Weiteren Termin anlegen · '+ds+' · '+hh+'">+ Weiterer Termin</button>':'') +
           '</div>';
         }
@@ -1953,11 +1953,11 @@
     prepare(document);
     new MutationObserver(rs=>{if(rs.some(r=>[...r.addedNodes].some(n=>n.nodeType===1)))prepare(document)}).observe(document.body,{subtree:true,childList:true});
     document.addEventListener('keydown',e=>{
-      if(e.target.matches('[data-key-click]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}
+      if(!e.repeat&&!e.defaultPrevented&&e.target.matches('[data-key-click]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}
     });
     let last;
     document.addEventListener('click',e=>{if(!e.target.closest('dialog')) last=e.target.closest('button,[tabindex]')},true);
-    document.addEventListener('close',e=>{if(!document.querySelector('dialog[open]')&&last?.isConnected)last.focus()},true);
+    document.addEventListener('close',e=>{if(!document.querySelector('dialog[open]')&&last?.isConnected&&document.activeElement===document.body)last.focus()},true);
   })();
 </script>
 </body>
