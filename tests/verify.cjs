@@ -82,6 +82,95 @@ const fileAction=async(a,b,token)=>{
   await guest.close()
   return ['#btnIO','#btnExportJson']
 }
+async function parallelFocus(browser,engine,url,width){
+ const context=await browser.newContext({viewport:{width,height:840},colorScheme:width===320?'dark':'light',timezoneId:'Europe/Berlin'})
+ const log=[]
+ try{
+  await context.route(/^https?:/,r=>r.abort())
+  const a=await context.newPage(),b=await context.newPage()
+  const key=engine==='webkit'?'Alt+Tab':'Tab'
+  for(const t of [a,b]){
+   t.on('dialog',d=>d.accept())
+   t.setDefaultTimeout(5800)
+   await t.clock.setFixedTime(new Date('2026-12-17T10:00:00+01:00'))
+   await t.goto(url)
+   await t.waitForSelector('.month-grid')
+   await t.focus('[data-view=month]')
+   await t.keyboard.press(key)
+   assert.ok(await t.evaluate(()=>document.activeElement.dataset.view==='week'))
+   await t.keyboard.press('Enter')
+   await t.waitForSelector('.week-wrap')
+  }
+  const slot=(day,hour)=>'.week-slot[data-date="2026-12-'+day+'"][data-hour="'+hour+'"]'
+  const first=slot(14,'all')+' [data-add-hour]',next=slot(15,'all')+' [data-add-hour]'
+  const occupied=slot(19,'23'),event=occupied+' [data-ev]'
+  const focus=async(selector)=>{
+   await b.bringToFront()
+   if(selector===first){
+    await b.focus('#btnToday')
+    for(let i=0;i<15&&!await active(selector);i++)await b.keyboard.press(key)
+   }else{
+    await b.locator(occupied+' [data-add-hour]').focus()
+    await b.keyboard.press('Shift+'+key)
+   }
+   assert.ok(await active(selector),'Tastatureinstieg '+selector)
+  }
+  const active=selector=>b.evaluate(sel=>document.activeElement.matches(sel),selector)
+  const save=async(title)=>{
+   await a.fill('#evTitle',title)
+   await a.click('#eventForm [type=submit]')
+   await a.waitForSelector('#eventDialog',{state:'hidden'})
+  }
+  const start=async selector=>{
+   await focus(selector)
+   await b.keyboard.press('Enter')
+   await b.fill('#evTitle','Unsaved-B')
+  }
+  const finish=async(action,selector)=>{
+   await b.bringToFront();await b.waitForTimeout(1700)
+   assert.ok(await active('#evTitle'))
+   assert.equal(await b.inputValue('#evTitle'),'Unsaved-B')
+   if(action==='Escape')await b.keyboard.press('Escape')
+   else await b.getByRole('button',{name:action,exact:true}).press('Enter')
+   await b.waitForSelector('#eventDialog',{state:'hidden'})
+   await b.waitForTimeout(150)
+   const result=await b.evaluate(sel=>{
+    const el=document.activeElement,slot=el.closest('.week-slot')
+    if(!slot)return {focus:el.tagName}
+    const rail=document.querySelector('.week-wrap'),box=rail.getBoundingClientRect()
+    const pos=[...document.querySelectorAll('.week-slot')].indexOf(slot)
+    const head=document.querySelectorAll('.week-head')[pos%7+1].getBoundingClientRect()
+    const time=document.querySelectorAll('.week-time')[Math.floor(pos/7)].getBoundingClientRect()
+    const rect=el.getBoundingClientRect()
+    return {focus:el.matches(sel),visible:el.matches(':focus-visible')&&rect.left>=time.right-1&&rect.right<=box.left+rail.clientWidth+1&&rect.top>=head.bottom-1&&rect.bottom<=Math.min(innerHeight,box.top+rail.clientHeight)+1&&head.left>=time.right-1&&head.right<=box.left+rail.clientWidth+1}
+   },selector)
+   log.push({action,selector,...result})
+   assert.equal(result.focus,true,JSON.stringify(log))
+   assert.ok(result.visible,JSON.stringify(log))
+   assert.ok(!(await b.innerText('#calendarBody')).includes('Unsaved-B'))
+   if(selector===first){
+    await b.keyboard.press(key)
+    assert.ok(await active(next),'Dienstag ist der nächste Tabstopp')
+   }
+  }
+  await b.waitForTimeout(1000)
+  await start(first);await finish('Escape',first)
+  await start(first)
+  await a.click(occupied+' [data-add-hour]');await save('Parallel-A')
+  await finish('Escape',first)
+  await b.waitForSelector(event)
+  await start(event)
+  await a.click(event);await save('Fassung-A')
+  await finish('Abbrechen',event)
+  assert.ok((await b.innerText(event)).includes('Fassung-A'))
+  await start(event)
+  await a.click(event);await a.click('#btnDelEvent')
+  await finish('Schließen',occupied+' [data-add-hour]')
+  assert.equal(await b.locator(event).count(),0)
+  return log
+ }finally{await context.close()}
+}
+
 async function main(engine){
  const browser=await pw[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH}:{})
  async function page(profile='',context){
@@ -107,6 +196,7 @@ async function main(engine){
  }
  try{
  await twoWindows(browser,url,src,fileAction)
+ for(const width of [320,390])await parallelFocus(browser,engine,url,width)
  if(engine==='chromium'){
   const leader=await page('rtc'),visitor=await page('rtc')
 
