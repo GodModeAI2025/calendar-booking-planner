@@ -97,3 +97,7 @@ Bei der letzten Tagesspalte bleibt die Uhrzeit links im Bild. Die Prüfung kontr
 ## Fokussierte Termine und Stunden im Wochenraster vollständig zeigen
 
 Beim Navigieren mit der Tastatur bleibt der Fokus rechts der Zeitspalte und unter dem Wochentag sichtbar. Der Test durchläuft belegte und freie Ziele vorwärts und rückwärts und kontrolliert die Rückkehr aus dem Dialog.
+
+## Lokale Kalender und Teilnehmer ohne Kanalzustellung aktualisieren
+
+Die Kalenderansicht und ihr Export werden nach dem Speichern in einer zweiten lokalen Datei abgeglichen. Die Probe öffnet eine verdeckte Einladung, stimmt ab und ändert die erste Wahl. Sie prüft Teilnehmerkennung, Stimme, Vertraulichkeit, beide Sicherungen und das Neuladen. Für lokale Einladungen legt der Gast seine eigene Antwort für bis zu 30 Sekunden in den Dateieingang. Die Leitung verarbeitet sie in einer Transaktion. Ohne Empfang bleibt der Antwortlink verfügbar. Beide Browser öffnen die App direkt als Datei und an einem vollständig lokal abgefangenen gemeinsamen HTTPS-Ursprung.
