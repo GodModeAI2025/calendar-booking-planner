@@ -81,3 +81,7 @@ Mit Node.js und Playwright, installierten Browsern Chromium und WebKit, node tes
 ## Stimmen und Zeitfenster in der Matrix eindeutig benennen
 
 Die Aktionsnamen bezeichnen Zeile, Zeitfenster und Wirkung ohne Personennamen. Der Test prüft die Antwortänderung bei gleichen Namen und das Entfernen der zweiten Stimme bei verdeckter Wahl.
+
+## Antworten wiederhergestellter Zeitfenster zusammenführen
+
+Im Kalender-Backup unterscheiden sich fehlende und explizite Antworten. Bei gleichem Zeitstempel entscheidet für abweichende Werte die gewählte Fassung. Gelöschte Personen bleiben entfernt. Der Test vergleicht die Antworten und den heruntergeladenen Siegertermin nach einem erneuten Laden.
