@@ -18,6 +18,16 @@ Kalendertermine sind als Aktionen mit Zielbezug ausgezeichnet. Eingabetaste und 
 
 Bei geänderter Wahl oder entferntem Zeitfenster lässt sich die frühere Buchung als eigener Termin behalten. Ältere widersprüchliche Sicherungen sind vergleichbar. Die Rückmeldung zählt nur bleibende Änderungen.
 
+## Browser testen
+
+Wähle oben **Browser testen**. Der Test prüft die Speicherung und die Komprimierung für Abstimmungslinks. Für die Terminabstimmung siehst du auch, ob dein Browser Nachrichten lokal übertragen kann.
+
+Der WebRTC-Test verbindet zwei Endpunkte im selben Browser. Prüfe die Verbindung mit anderen Geräten und Netzwerken vor der gemeinsamen Sitzung separat.
+
+**Bestanden** bedeutet, dass ein kurzer Funktionstest gelungen ist. Bei Einschränkungen findest du neben dem Ergebnis einen Hinweis. Nach einer Änderung der Einstellungen kannst du **Erneut testen** wählen. Die Speicherprobe nutzt eine eigene temporäre Datenbank.
+
+Mit Node.js und Playwright lässt sich der Dialog in Chromium und WebKit über `node tests/browser-check.cjs` prüfen.
+
 ## Lokal öffnen
 
 Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.
