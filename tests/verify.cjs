@@ -56,6 +56,14 @@ async function main(engine){
   await visitor.context().close();await leader.context().close()
  }
  const p=await page(),click=s=>p.locator(s).click(),fill=(s,v)=>p.locator(s).fill(v),val=s=>p.inputValue(s),txt=s=>p.locator(s).textContent()
+ const additional=await page()
+ await additional.click('[data-view=week]')
+ const addMore=additional.locator('[data-more-event]').first()
+ const dayMore=await addMore.evaluate(el=>el.closest('.week-slot').dataset.date)
+ await addMore.press('Enter')
+ assert.equal(await additional.inputValue('#evDate'),dayMore)
+ assert.equal(await additional.inputValue('#evTitle'),'')
+ await additional.context().close()
  assert.match(await txt('#btnBookWinner'),/Gewählten Termin eintragen/)
  for(const width of [320,390,768,1280]){
   await p.setViewportSize({width,height:860});await p.emulateMedia({colorScheme:width%3?'dark':'light'})
