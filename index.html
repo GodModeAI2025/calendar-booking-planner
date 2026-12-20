@@ -875,17 +875,20 @@
       return true
     }
     function related(poll,event){
-      return event.pollId===poll.id||poll.slots.some(s=>event.id===s.id+"-"+poll.id)
+      return !event.detachedFromPoll&&(event.pollId===poll.id||poll.slots.some(s=>event.id===s.id+"-"+poll.id))
+    }
+    function detach(event,poll){
+      delete event.pollId;event.detachedFromPoll=poll.id
     }
     function pollEdition(poll,events){
       const booked=(events||[]).filter(e=>related(poll,e));
       if(booked.length>1)throw Error("Mehrere Buchungen derselben Umfrage");
       const event=booked[0];
-      const slot=poll.slots.find(s=>s.id===poll.chosen)||
-        poll.slots.find(s=>event&&s.date===event.date&&s.start===event.start&&s.end===event.end);
-      if(event&&(!slot||slot.date!==event.date||slot.start!==event.start||slot.end!==event.end))throw Error("Unpassender Umfragetermin");
+      const match=s=>event&&s.date===event.date&&s.start===event.start&&s.end===event.end;
+      const slot=poll.slots.find(s=>s.id===poll.chosen)||(!poll.chosen&&poll.slots.find(match))||null;
+      const mismatch=!!event&&(!slot||!match(slot));
       return {title:poll.title||"",description:poll.description||"",location:poll.location||"",
-        chosen:slot?.id||"",hiddenVotes:!!poll.hiddenVotes,event,slot}
+        chosen:slot?.id||"",hiddenVotes:!!poll.hiddenVotes,event,slot,mismatch}
     }
     function askPollChoice(local,incoming){
       return new Promise(resolve=>{
@@ -898,7 +901,7 @@
         for(const [key,name,item] of [["local","Lokale Fassung",local],["file","Dateifassung",incoming]]){
           const text=document.createElement("p"),button=document.createElement("button");
           const when=item.slot?item.slot.date+" · "+item.slot.start+"–"+item.slot.end:"Keine Wahl";
-          text.textContent=[name,item.title,item.location,item.description,when,item.hiddenVotes?"Verdeckt":"Offen",item.event?"Gebucht · "+item.event.title:"Keine Buchung"].filter(Boolean).join(" · ");
+          text.textContent=[name,item.title,item.location,item.description,when,item.hiddenVotes?"Verdeckt":"Offen",item.mismatch?"Frühere Buchung weicht ab und bleibt bei Auswahl als eigener Termin erhalten · "+item.event.date+" · "+item.event.start:item.event?"Gebucht · "+item.event.title:"Keine Buchung"].filter(Boolean).join(" · ");
           text.style.overflowWrap="anywhere";
           button.textContent=name+" übernehmen";button.dataset.choice=key;
           button.onclick=()=>dialog.close(key);dialog.append(text,button)
@@ -915,8 +918,8 @@
       if(!data.poll||data.poll.id!==state.poll.id)return mergeWorkspace(data);
       const local=pollEdition(state.poll,state.events),incoming=pollEdition(data.poll,data.events);
       const compare=x=>JSON.stringify([x.title,x.location,x.description,x.chosen,x.hiddenVotes,
-        x.slot?.date,x.slot?.start,x.slot?.end,x.event?.id,x.event?.title,x.event?.notes,x.event?.attendees]);
-      if(compare(local)===compare(incoming))return mergeWorkspace(data);
+        x.slot?.date,x.slot?.start,x.slot?.end,x.mismatch,x.event?.date,x.event?.start,x.event?.end,x.event?.id,x.event?.title,x.event?.notes,x.event?.attendees]);
+      if(!incoming.mismatch&&!local.mismatch&&compare(local)===compare(incoming))return mergeWorkspace(data);
       const choice=await askPollChoice(local,incoming);
       if(!choice)return null;
       if(compare(local)!==compare(pollEdition(state.poll,state.events)))throw Error("Die Umfrage hat sich inzwischen geändert. Bitte nochmals prüfen.");
@@ -926,21 +929,46 @@
       if(!validWorkspace(inc))throw Error("Ungültige Kalenderdaten");
       const prior=structuredClone({events:state.events,poll:state.poll,deletedEvents:state.deletedEvents,otherPolls:state.otherPolls});
       try{
-        let added=applyWorkspace(inc);
+        const same=inc.poll?.id===state.poll.id;
+        const chosen=selected?.slot;
+        const input=structuredClone(inc);
+        if(same&&chosen){
+          // Ein bewusst ausgewähltes Zeitfenster gewinnt gegen seine frühere Löschmarke.
+          for(const poll of [state.poll,input.poll]){
+            poll.deletedSlots=(poll.deletedSlots||[]).filter(id=>id!==chosen.id);
+            if(!poll.slots.some(x=>x.id===chosen.id))poll.slots.push(structuredClone(chosen))
+          }
+        }
+        let added=applyWorkspace(input);
         if(selected){
-          const {event,slot,...details}=selected;
-          if(slot&&!state.poll.slots.some(x=>x.id===slot.id))throw Error("Zeitfenster inzwischen entfernt");
+          const {event,slot,mismatch,...details}=selected;
           Object.assign(state.poll,details);
           if(slot)state.poll.slots=state.poll.slots.map(x=>x.id===slot.id?structuredClone(slot):x);
-          state.events=state.events.filter(e=>!related(state.poll,e));
+          state.events=state.events.filter(e=>!related(state.poll,e)&&(!event||e.id!==event.id));
+          const independent=[...prior.events,...(inc.events||[])].filter(e=>e.detachedFromPoll===state.poll.id);
+          for(const free of independent)if(free.id!==event?.id&&!state.events.some(x=>x.id===free.id)&&!state.deletedEvents.includes(free.id))state.events.push(free);
           if(event){
             state.deletedEvents=state.deletedEvents.filter(id=>id!==event.id);
-            state.events.push({...structuredClone(event),pollId:state.poll.id})
+            const booked={...structuredClone(event),pollId:state.poll.id};
+            if(mismatch)detach(booked,state.poll);
+            state.events.push(booked)
           }
-          added++
         }
+        for(const row of state.poll.votes)for(const id of state.poll.deletedSlots||[])delete row.choices[id];
         for(const other of inc.otherPolls||[])if(other.id!==state.poll.id&&!state.otherPolls.some(x=>x.id===other.id))state.otherPolls.push(other);
-        return added
+        const delta=(a,b)=>{
+          const rows=new Map(a.map(r=>[r.id,JSON.stringify(r)]));
+          let count=0;
+          for(const row of b){
+            if(rows.get(row.id)!==JSON.stringify(row))count++;
+            rows.delete(row.id)
+          }
+          return count+rows.size
+        };
+        const normalize=p=>({...p,deletedSlots:p.deletedSlots||[],deletedVotes:p.deletedVotes||[]});
+        return delta(prior.events,state.events)+delta(prior.otherPolls,state.otherPolls)+
+          Number(JSON.stringify(normalize(prior.poll))!==JSON.stringify(normalize(state.poll)))+
+          Number(JSON.stringify(prior.deletedEvents)!==JSON.stringify(state.deletedEvents))
       }catch(error){Object.assign(state,prior);throw error}
     }
     function applyWorkspace(inc) {
@@ -1153,7 +1181,18 @@
       sel.hidden=participant||ties.length<2||state.poll.hiddenVotes;
       sel.innerHTML=ties.map(x=>'<option value="'+esc(x.id)+'">Gleichstand · '+esc(x.date+" "+x.start)+'</option>').join("");
       const chosen=ties.find(x=>x.id===state.poll.chosen)||ties[0];
-      sel.value=chosen.id;sel.onchange=()=>{state.poll.chosen=sel.value;renderPoll();persist()};
+      sel.value=chosen.id;
+      sel.onchange=async()=>{
+        const event=state.events.find(e=>related(state.poll,e));
+        if(event&&state.poll.chosen!==sel.value){
+          if(!confirm("Wahl ändern? Die bisherige Buchung am "+event.date+" um "+event.start+" bleibt als eigener Termin erhalten. Die neue Wahl wird erst mit „Termin eintragen“ gebucht.")){
+            sel.value=chosen.id;return
+          }
+          detach(event,state.poll)
+        }
+        state.poll.chosen=sel.value;
+        if(await persist(true,!!event))renderPoll()
+      };
       return chosen
     }
 
@@ -1270,11 +1309,15 @@
 
         wrap.querySelectorAll("[data-del-slot]").forEach(b => b.onclick = async () => {
           const slot=p.slots.find(x=>x.id===b.dataset.delSlot);
-          if(!slot||!confirm("Zeitfenster "+slot.date+" · "+slot.start+" mit allen zugehörigen Antworten entfernen?"))return;
+          if(!slot)return;
+          const event=state.events.find(e=>related(p,e)&&e.date===slot.date&&e.start===slot.start&&e.end===slot.end);
+          if(!confirm("Zeitfenster "+slot.date+" · "+slot.start+" mit allen zugehörigen Antworten entfernen?"+(event?" Die Buchung bleibt als eigener Termin erhalten.":"")))return;
+          if(event)detach(event,p);
+          if(p.chosen===slot.id)p.chosen="";
           (p.deletedSlots??=[]).push(b.dataset.delSlot);
           for(const row of p.votes)delete row.choices[b.dataset.delSlot];
           p.slots = p.slots.filter(s => s.id !== b.dataset.delSlot);
-          await persist(); renderPoll();
+          if(await persist(true,!!event))renderPoll();
         });
         wrap.querySelectorAll("[data-del-vote]").forEach(b => b.onclick = async () => {
           const index=p.votes.findIndex(x=>x.id===b.dataset.delVote);
@@ -1623,7 +1666,8 @@
       const scores = computeSlotScores();
       const best=getWinningSlot();if(!best)return;
       state.poll.chosen=best.id;
-      const id=best.id+"-"+state.poll.id;
+      const baseId=best.id+"-"+state.poll.id;
+      const id=state.events.some(e=>e.id===baseId&&e.detachedFromPoll)?"booked-"+baseId:baseId;
       state.deletedEvents=(state.deletedEvents||[]).filter(x=>x!==id);
       state.events=state.events.filter(x=>x.id!==id&&x.pollId!==state.poll.id);
       state.events.push({
@@ -1729,7 +1773,7 @@
         document.getElementById("ioDialog").close();
         render();
         showToast("Zusammengeführt · " + added + " Änderungen");
-      } catch { showToast("Ungültige JSON-Datei"); }
+      } catch(error) { showToast(error instanceof SyntaxError?"Ungültige JSON-Datei":"Übernahme abgebrochen. Kalender, Umfrage und Buchungen prüfen."); }
     };
     document.getElementById("btnReplaceJson").onclick = async () => {
       const f = document.getElementById("jsonFileInput").files[0];

@@ -16,6 +16,8 @@ Eine belegte Stunde bietet zusätzlich zur Bearbeitung das Anlegen eines weitere
 
 Kalendertermine sind als Aktionen mit Zielbezug ausgezeichnet. Eingabetaste und Leertaste öffnen die Auswahl.
 
+Bei geänderter Wahl oder entferntem Zeitfenster lässt sich die frühere Buchung als eigener Termin behalten. Ältere widersprüchliche Sicherungen sind vergleichbar. Die Rückmeldung zählt nur bleibende Änderungen.
+
 ## Lokal öffnen
 
 Die Datei `index.html` herunterladen und direkt in einem aktuellen Browser öffnen. Für den Start wird kein Server benötigt. Die Browserdaten hängen vom Profil und vom Speicherort ab. Dateistart und Website können getrennte Bestände haben. Vor einem Browserwechsel wichtige Daten separat sichern.

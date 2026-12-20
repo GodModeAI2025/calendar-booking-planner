@@ -259,10 +259,49 @@ async function main(engine){
  const prior=await current()
  await apply('cancel');assert.deepEqual(await current(),prior)
  await apply('local');assert.deepEqual(await current(),[prior[0],'sl-2',4,[]])
+ await apply('local')
+ assert.match(await choose.innerText('#toast'),/0 Änderungen/)
  await apply('file');await apply()
  await choose.reload();await choose.waitForFunction(()=>testApi.state.poll?.chosen==='sl-3')
  const chosen=[long,'sl-3',4,[[candidate.events.at(-1).id,long]]]
  assert.deepEqual(await current(),chosen)
+ for(const operation of ['tie','delete']){
+  const test=await page()
+  const file=async(data,replace=false,choice='file')=>{
+   if(!await test.isVisible('#btnMergeJson'))await test.click('#btnIO')
+   await test.setInputFiles('#jsonFileInput',{name:'v.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+   await test.click(replace?'#btnReplaceJson':'#btnMergeJson')
+   if(!replace&&choice)await test.click('#pollChoice [data-choice='+choice+']')
+   await test.waitForSelector('#ioDialog',{state:'hidden'})
+  }
+  test.removeAllListeners('dialog')
+  let accept=true
+  test.on('dialog',d=>accept?d.accept():d.dismiss())
+  await file(candidate,true)
+  const snapshot=()=>test.evaluate(()=>structuredClone({events:testApi.state.events,poll:testApi.state.poll}))
+  const initial=await snapshot()
+  const edit=()=>operation==='tie'?test.selectOption('#tie','sl-2'):test.click('[data-del-slot="sl-3"]')
+  await test.click('[data-view=poll]');accept=false;await edit()
+  assert.deepEqual(await snapshot(),initial)
+  accept=true;await edit();await test.waitForTimeout(330);await test.reload();await test.waitForTimeout(220)
+  const changed=await snapshot()
+  assert.equal(changed.poll.chosen,operation==='tie'?'sl-2':'')
+  assert.equal(changed.events.length,initial.events.length)
+  assert.ok(changed.events.some(e=>e.detachedFromPoll===candidate.poll.id))
+  const legacy={events:initial.events,poll:structuredClone(changed.poll)}
+  if(operation==='delete')legacy.poll.chosen='sl-3'
+  for(const [a,b] of [[candidate,changed],[changed,candidate],[candidate,legacy],[legacy,candidate]]){
+   await file(a,true);await file(b)
+   const result=await snapshot()
+   assert.equal(result.events.length,initial.events.length)
+   assert.equal(result.poll.chosen,b===candidate?'sl-3':changed.poll.chosen)
+   assert.equal(result.poll.votes.length,initial.poll.votes.length)
+   await file(b,false,b===legacy?'file':null)
+   assert.deepEqual(await snapshot(),result)
+   assert.match(await test.innerText('#toast'),/0 Änderungen/)
+  }
+  await test.context().close()
+ }
  await choose.click('[data-view=poll]');await choose.emulateMedia({media:'print'})
  assert.equal(await choose.textContent('#pollViewTitle'),long)
  await choose.emulateMedia({media:'screen'})
