@@ -101,3 +101,7 @@ Beim Navigieren mit der Tastatur bleibt der Fokus rechts der Zeitspalte und unte
 ## Lokale Kalender und Teilnehmer ohne Kanalzustellung aktualisieren
 
 Die Kalenderansicht und ihr Export werden nach dem Speichern in einer zweiten lokalen Datei abgeglichen. Die Probe öffnet eine verdeckte Einladung, stimmt ab und ändert die erste Wahl. Sie prüft Teilnehmerkennung, Stimme, Vertraulichkeit, beide Sicherungen und das Neuladen. Für lokale Einladungen legt der Gast seine eigene Antwort für bis zu 30 Sekunden in den Dateieingang. Die Leitung verarbeitet sie in einer Transaktion. Ohne Empfang bleibt der Antwortlink verfügbar. Beide Browser öffnen die App direkt als Datei und an einem vollständig lokal abgefangenen gemeinsamen HTTPS-Ursprung.
+
+## Fokus im Wochenraster bei paralleler Bearbeitung bewahren
+
+Die Wochenansicht aktualisiert belegte Zellen über die Termin- und Zeitkennung. Ein laufender Dialog behält seine Eingabe. Bei Löschung des Auslösers führt der Weg zurück zur Schaltfläche derselben Stunde. Der Tastaturtest öffnet zwei Dateitabs bei 320 und 390 Pixeln und prüft Escape mit und ohne parallele Änderung, Abbrechen nach Umbenennen und Schließen nach Löschen. Sichtbarkeit von Uhrzeit und Tageskopf sowie der nächste Tabstopp werden mitgeprüft.

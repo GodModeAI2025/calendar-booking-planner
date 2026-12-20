@@ -1262,6 +1262,40 @@
       }
       html += '</div></div>';
       const body = document.getElementById("calendarBody");
+      // Im selben Wochenraster bleiben die Schaltflächen und der Scrollstand
+      // erhalten. Auch ein geöffneter Dialog behält so sein Rücksprungziel.
+      const current=body.querySelector(".week-wrap");
+      if(current?.querySelector(".week-slot")?.dataset.date===fmtDate(monday)){
+        const template=document.createElement("template");
+        template.innerHTML=html;
+        const headings=template.content.querySelectorAll(".week-head");
+        current.querySelectorAll(".week-head").forEach((el,i)=>el.className=headings[i].className);
+        const fresh=template.content.querySelectorAll(".week-slot");
+        const slots=current.querySelectorAll(".week-slot");
+        slots.forEach((slot,i)=>{
+          const add=slot.querySelector("[data-add-hour]");
+          const next=fresh[i].querySelector("[data-add-hour]");
+          const old=new Map(Array.from(slot.querySelectorAll("[data-ev]"),el=>[el.dataset.ev,el]));
+          for(const chip of fresh[i].querySelectorAll("[data-ev]")){
+            const kept=old.get(chip.dataset.ev);
+            if(kept){
+              old.delete(chip.dataset.ev);
+              if(kept.textContent!==chip.textContent)kept.textContent=chip.textContent;
+              kept.className=chip.className;
+              kept.setAttribute("aria-label",chip.getAttribute("aria-label"))
+            }else slot.insertBefore(chip,add)
+          }
+          if(add.className!==next.className){
+            add.className=next.className;add.textContent=next.textContent;
+            add.toggleAttribute("data-more-event",next.hasAttribute("data-more-event"))
+          }
+          for(const removed of old.values()){
+            if(document.activeElement===removed)add.focus();
+            removed.remove()
+          }
+        });
+        return
+      }
       body.innerHTML = html;
       const week = body.querySelector(".week-wrap");
       week.addEventListener("focusin", event => {
@@ -1282,6 +1316,14 @@
       body.querySelectorAll(".week-slot").forEach(slot => {
         slot.onclick = (e) => {
           const evEl = e.target.closest("[data-ev]");
+          const target=evEl||slot.querySelector("[data-add-hour]");
+          const dlg=document.getElementById("eventDialog");
+          dlg.addEventListener("close",()=>{
+            if(dlg.open||!slot.isConnected||document.querySelector("dialog[open]"))return;
+            if(document.activeElement!==document.body&&!dlg.contains(document.activeElement))return;
+            const replacement=evEl&&Array.from(body.querySelectorAll("[data-ev]")).find(el=>el.dataset.ev===evEl.dataset.ev);
+            (target.isConnected?target:replacement||slot.querySelector("[data-add-hour]"))?.focus()
+          },{once:true});
           if (evEl) { e.stopPropagation(); openEventModal(evEl.dataset.ev); return; }
           const all=slot.dataset.hour==="all";
           openEventModal(null,slot.dataset.date,all?"00:00":slot.dataset.hour+":00",all);
