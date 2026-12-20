@@ -323,6 +323,85 @@
       header.topbar { padding-inline: 12px; column-gap: 8px; }
       header.topbar nav button { padding-inline: 8px; }
     }
+
+    /* Browser testen */
+    .topbar .check-browser, #browserCheck button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 36px; padding: 7px 12px; border-radius: 8px;
+      font: 600 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      border: 1px solid var(--edge); background: var(--surface); color: var(--ink); cursor: pointer;
+    }
+    .topbar .check-browser[hidden] { display: none; }
+    .topbar .check-browser { flex: none; white-space: nowrap; }
+    .topbar .check-browser svg { color: var(--key); flex: none; }
+    .topbar .check-browser:hover, #browserCheck button:hover { background: var(--pale); border-color: var(--key); }
+    @media (pointer: coarse), (max-width: 620px) {
+      .topbar .check-browser, #browserCheck button { min-height: 44px; }
+    }
+    @media screen and (max-width: 1550px) {
+      .topbar .check-browser svg { display: none; }
+      .topbar .check-browser { padding-inline: 8px; }
+    }
+    @media screen and (max-width: 620px) {
+      header.topbar > :is(.brand, .brand-group) { column-gap: 6px; width: 100%; margin-inline-end: 0; }
+      .topbar .check-browser { margin-inline-start: auto; width: 5.25em; padding: 4px; white-space: normal; }
+      .topbar .github-link { margin-inline-start: 0; }
+    }
+    @media screen and (max-width: 360px) {
+      header.topbar > :is(.brand, .brand-group) { column-gap: 3px; }
+    }
+    #browserCheck {
+      width: min(540px, calc(100vw - 24px)); max-height: 88vh; max-height: 88dvh; padding: 0;
+      border: 1px solid var(--edge); border-radius: 20px; color: var(--ink); background: var(--surface);
+      box-shadow: 0 18px 70px #10092c38; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow-wrap: anywhere;
+    }
+    #browserCheck:not([open]) { display: none; }
+    #browserCheck[open] { display: flex; flex-direction: column; overflow: hidden; }
+    #browserCheck::backdrop { background: #100d236b; }
+    #browserCheck .check-bar, #browserCheck .check-actions {
+      display: flex; align-items: center; gap: 12px; padding: 16px 20px; flex: none;
+    }
+    #browserCheck .check-bar { border-bottom: 1px solid var(--edge); }
+    #browserCheck .check-emblem { display: grid; place-items: center; flex: none; width: 42px; height: 42px; background: var(--pale); color: var(--key); border-radius: 12px; }
+    #browserCheck h2 { display: block; font-size: 19px; line-height: 1.25; margin: 0 0 3px; color: var(--ink); letter-spacing: -.025em; }
+    #browserCheck .check-summary { color: var(--sub); font-size: 13px; }
+    #browserCheck .check-scroll { padding: 0 20px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    #browserCheck ul { padding: 0; margin: 0; list-style: none; }
+    #browserCheck li { display: grid; gap: 4px 10px; padding: 13px 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    #browserCheck li + li { border-top: 1px solid var(--edge); }
+    #browserCheck strong { font-weight: 650; color: var(--ink); }
+    #browserCheck small { grid-column: 1 / -1; color: var(--sub); font-size: 13px; line-height: 1.45; }
+    #browserCheck .check-badge { border-radius: 999px; background: var(--bg); color: var(--sub); font-size: 12px; line-height: 1.45; padding: 3px 9px; font-weight: 650; }
+    #browserCheck [data-result="pass"] .check-badge { color: #03614e; background: #e0f6ee; }
+    #browserCheck [data-result="info"] .check-badge { color: var(--key); background: var(--pale); }
+    #browserCheck [data-result="warn"] .check-badge { color: #814900; background: #fff0cf; }
+    #browserCheck [data-result="fail"] .check-badge { color: #a0143c; background: #ffe6ee; }
+    #browserCheck .check-note { margin: 0 0 16px; background: var(--bg); color: var(--sub); padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+    #browserCheck .check-actions { justify-content: flex-end; border-top: 1px solid var(--edge); padding-block: 12px; flex-wrap: wrap; }
+    #browserCheck .check-done { border-color: transparent; background: var(--key); color: var(--surface); }
+    #browserCheck .check-done:hover { background: var(--deep); }
+    #browserCheck :disabled { opacity: .63; cursor: default; }
+    @media screen and (prefers-color-scheme: dark) {
+      #browserCheck [data-result="pass"] .check-badge { color: #88ebce; background: #123e35; }
+      #browserCheck [data-result="warn"] .check-badge { color: #ffe09f; background: #493416; }
+      #browserCheck [data-result="fail"] .check-badge { color: #ffb1c7; background: #542035; }
+    }
+    @media (max-width: 450px), (max-height: 530px) {
+      #browserCheck .check-scroll, #browserCheck .check-bar, #browserCheck .check-actions { padding-inline: 14px; }
+      #browserCheck .check-bar, #browserCheck .check-actions { padding-block: 10px; gap: 8px; }
+      #browserCheck .check-actions button { padding-inline: 10px; flex: 1; }
+    }
+    @media (max-height: 340px) {
+      #browserCheck { max-height: 96vh; max-height: 96dvh; }
+      #browserCheck .check-bar, #browserCheck .check-actions { padding-block: 6px; }
+    }
+    @media (max-height: 210px) {
+      #browserCheck[open] { overflow-y: auto; }
+      #browserCheck .check-scroll { flex-shrink: 0; }
+    }
+    @media print { .topbar .check-browser, #browserCheck, #browserCheck::backdrop { display: none !important; } }
+    #browserCheck.check-fallback { position: fixed; inset: 0; margin: auto; height: fit-content; z-index: 9999; box-shadow: 0 0 0 100vmax #100d236b; }
   </style>
 </head>
 <body>
@@ -337,6 +416,10 @@
         <h1>TerminPlaner</h1>
         <div class="sub">Kalender, Ressourcen &amp; Buchungs-Slots</div>
       </div>
+      <button type="button" class="check-browser" id="testBrowser" aria-haspopup="dialog" aria-controls="browserCheck" hidden>
+        <svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="14" rx="3"/><path d="M5.5 11H8l2-4 3.3 7 2.1-4H18M8 21h8m-4-3v3"/></svg><span>Browser testen</span>
+      </button>
+      <noscript>Für den Browsertest bitte JavaScript aktivieren.</noscript>
       <a class="github-link" href="https://github.com/GodModeAI2025/calendar-booking-planner" target="_blank" rel="noopener noreferrer"
          aria-label="TerminPlaner auf GitHub öffnen (neuer Tab)" title="TerminPlaner auf GitHub öffnen (neuer Tab)">
         <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 98 96" fill="currentColor">
@@ -2254,5 +2337,265 @@
     document.addEventListener('close',e=>{if(!document.querySelector('dialog[open]')&&last?.isConnected&&document.activeElement===document.body)last.focus()},true);
   })();
 </script>
+
+  <dialog id="browserCheck" aria-labelledby="checkTitle" aria-describedby="checkNote">
+    <div class="check-bar">
+      <span class="check-emblem"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="14" rx="3"/><path d="M5.5 11H8l2-4 3.3 7 2.1-4H18M8 21h8m-4-3v3"/></svg></span>
+      <div>
+        <h2 id="checkTitle">Browsertest</h2>
+        <div class="check-summary" role="status" aria-atomic="true"></div>
+      </div>
+    </div>
+    <div class="check-scroll" tabindex="0" role="region" aria-label="Prüfergebnisse">
+      <ul></ul>
+      <p class="check-note" id="checkNote">Der Test verwendet nur eigene Testdaten. Er ändert keine gespeicherten Inhalte.</p>
+    </div>
+    <div class="check-actions">
+      <button type="button" class="check-repeat">Erneut testen</button>
+      <button type="button" class="check-done" autofocus>Schließen</button>
+    </div>
+  </dialog>
+  <script>
+  // Independent of application startup and deliberately opt-in.
+  (() => {
+    const trigger = document.getElementById("testBrowser");
+    const dialog = document.getElementById("browserCheck");
+    const list = dialog.querySelector("ul");
+    const summary = dialog.querySelector(".check-summary");
+    const repeat = dialog.querySelector(".check-repeat");
+    const done = dialog.querySelector(".check-done");
+    const pass = detail => ({ state: "pass", label: "Bestanden", detail });
+    const info = detail => ({ state: "info", label: "Erkannt", detail });
+    const warn = (label, detail) => ({ state: "warn", label, detail });
+    const unique = () => "browser-check-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    const checks = [];
+    function check(id, title, probe, help, required = false, timeout = 3000) {
+      checks.push({ id, title, probe, help, required, timeout });
+    }
+
+    // Open only a fresh scratch database. Never write to an existing store.
+    check("database", "Lokales Speichern", async release => {
+      if (!window.indexedDB) throw new Error();
+      const name = unique();
+      let db, owned = false, cancelled = false;
+      function drop() {
+        if (db) db.close();
+        if (!owned) return;
+        owned = false;
+        return indexedDB.deleteDatabase(name);
+      }
+      release(() => { cancelled = true; drop(); });
+      const open = indexedDB.open(name, 1);
+      open.onupgradeneeded = e => {
+        if (cancelled || e.oldVersion !== 0) { open.transaction.abort(); return; }
+        db = open.result;
+        owned = true;
+        db.createObjectStore("sample");
+      };
+      await new Promise((resolve, reject) => {
+        open.onerror = open.onblocked = reject;
+        open.onsuccess = () => {
+          db = open.result;
+          if (!owned || cancelled) { db.close(); reject(); return; }
+          resolve();
+        };
+      });
+      const value = name;
+      function transact(mode, action) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("sample", mode);
+          tx.onabort = reject;
+          const request = action(tx.objectStore("sample"));
+          tx.oncomplete = () => resolve(request.result);
+        });
+      }
+      try {
+        await transact("readwrite", store => store.put(value, "probe"));
+        const saved = await transact("readonly", store => store.get("probe"));
+        if (saved !== name) throw new Error();
+      } finally {
+        const remove = drop();
+        if (remove) await new Promise((resolve, reject) => {
+          remove.onerror = remove.onblocked = reject;
+          remove.onsuccess = resolve;
+        });
+      }
+      return pass("Ein Testeintrag wurde in IndexedDB gespeichert, gelesen und gelöscht.");
+    }, "Erlaube Website-Daten und prüfe den freien Speicher. Sichere Änderungen vor dem Schließen als Datei.", true, 5000);
+
+    check("storage", "Zusätzlicher Browserspeicher", () => {
+      const key = unique();
+      if (localStorage.getItem(key) !== null) throw new Error();
+      try {
+        localStorage.setItem(key, "probe");
+        if (localStorage.getItem(key) !== "probe") throw new Error();
+      } finally { localStorage.removeItem(key); }
+      return pass("Ein temporärer Eintrag wurde geschrieben, gelesen und entfernt.");
+    }, "Erlaube Website-Daten und prüfe den freien Speicher. Sichere wichtige Änderungen zusätzlich als Datei.");
+
+    check("channel", "Lokale Nachrichten", release => {
+      if (typeof BroadcastChannel !== "function") return warn("Fehlt", "Der schnelle Tab-Abgleich fehlt. Prüfe Änderungen nach dem Neuladen.");
+      const name = unique();
+      const sender = new BroadcastChannel(name);
+      release(() => sender.close());
+      const receiver = new BroadcastChannel(name);
+      release(() => receiver.close());
+      return new Promise((resolve, reject) => {
+        receiver.onmessageerror = reject;
+        receiver.onmessage = e => {
+          if (e.data === "probe") resolve(pass("Eine Testnachricht kam im selben Fenster an. Weitere Tabs separat prüfen."));
+        };
+        sender.postMessage("probe");
+      });
+    }, "Der lokale Kanal hat nicht geantwortet. Nutze dieselbe Webadresse in beiden Tabs und lade bei Bedarf neu.", false, 2000);
+
+    check("gzip", "Termine per Link teilen", async () => {
+      if (typeof CompressionStream !== "function" || typeof DecompressionStream !== "function")
+        return warn("Fehlt", "Dieser Browser unterstützt keine komprimierten Links. Nutze für Termine den ICS-Export und für Abstimmungen den Dateiaustausch.");
+      const input = new Blob(["Grün"]).stream();
+      const stream = input.pipeThrough(new CompressionStream("gzip")).pipeThrough(new DecompressionStream("gzip"));
+      if (await new Response(stream).text() !== "Grün") throw new Error();
+      return pass("Text für einen Link wurde komprimiert und unverändert gelesen.");
+    }, "Komprimierte Links lassen sich hier nicht zuverlässig öffnen. Nutze für Termine den ICS-Export und für Abstimmungen den Dateiaustausch.");
+
+    // Two local endpoints, no invitation, signaling service, STUN or TURN server.
+    check("rtc", "Direktverbindung", async release => {
+      if (typeof RTCPeerConnection !== "function") return warn("Fehlt", "WebRTC ist nicht verfügbar. Teste die Verbindung mit einem zweiten Browser oder nutze den Dateiaustausch.");
+      const a = new RTCPeerConnection({ iceServers: [] });
+      release(() => a.close());
+      const b = new RTCPeerConnection({ iceServers: [] });
+      release(() => b.close());
+      let stopped = false;
+      release(() => { stopped = true; });
+      const channel = a.createDataChannel("browser-check");
+      release(() => channel.close());
+      return new Promise((resolve, reject) => {
+        function relay(from, to) {
+          const pending = [];
+          from.onicecandidate = ({ candidate }) => {
+            if (stopped || !candidate) return;
+            if (to.remoteDescription) to.addIceCandidate(candidate).catch(reject);
+            else pending.push(candidate);
+          };
+          return async description => {
+            await to.setRemoteDescription(description);
+            for (const candidate of pending) await to.addIceCandidate(candidate);
+          };
+        }
+        const offer = relay(a, b), answer = relay(b, a);
+        function send(port, message) {
+          if (stopped) return;
+          try { port.send(message); } catch (error) { reject(error); }
+        }
+        b.ondatachannel = e => {
+          const incoming = e.channel;
+          release(() => incoming.close());
+          incoming.onerror = reject;
+          incoming.onmessage = msg => { if (msg.data === "probe") send(incoming, "antwort"); };
+        };
+        channel.onerror = reject;
+        channel.onopen = () => send(channel, "probe");
+        channel.onmessage = e => {
+          if (e.data === "antwort") resolve(pass("Über WebRTC wurden lokal in beide Richtungen Daten übertragen. Die Verbindung zu anderen Geräten hängt zusätzlich vom Netz ab."));
+        };
+        async function connect() {
+          await a.setLocalDescription(await a.createOffer());
+          await offer(a.localDescription);
+          await b.setLocalDescription(await b.createAnswer());
+          await answer(b.localDescription);
+        }
+        connect().catch(reject);
+      });
+    }, "Im lokalen Test kam keine WebRTC-Antwort an. Teste die Verbindung mit einem zweiten Browser oder nutze den Dateiaustausch.", false, 5000);
+
+    let current;
+    // Each run owns its resources. A late reply cannot update a new dialog.
+    function stop() {
+      if (current) for (const cancel of current) cancel();
+      current = null;
+    }
+    function run() {
+      stop();
+      const session = current = [];
+      repeat.disabled = true;
+      // Detach the list to cancel any still-running keyboard or touch scroll.
+      const area = list.parentElement;
+      area.remove();
+      list.textContent = "";
+      dialog.querySelector(".check-actions").before(area);
+      area.scrollTop = 0;
+      summary.textContent = "Prüfung läuft …";
+      let left = checks.length, notes = 0, problems = 0;
+      for (const test of checks) {
+        const row = document.createElement("li");
+        const title = document.createElement("strong");
+        const badge = document.createElement("span");
+        const text = document.createElement("small");
+        row.dataset.check = test.id;
+        row.dataset.result = "pending";
+        title.textContent = test.title;
+        badge.className = "check-badge";
+        badge.textContent = "Läuft …";
+        row.append(title, badge, text);
+        list.append(row);
+        const cleanups = [];
+        let ended = false;
+        const clean = fn => { try { fn(); } catch {} };
+        const release = fn => ended ? clean(fn) : cleanups.push(fn);
+        const fallback = label => ({ state: test.required ? "fail" : "warn", label, detail: test.help });
+        const timer = setTimeout(() => finish(fallback("Zeitlimit")), test.timeout);
+        function finish(result) {
+          if (ended) return;
+          ended = true;
+          clearTimeout(timer);
+          cleanups.reverse().forEach(clean);
+          if (!result || current !== session) return;
+          row.dataset.result = result.state;
+          badge.textContent = result.label;
+          text.textContent = result.detail;
+          if (result.state === "fail") problems++;
+          if (result.state === "warn") notes++;
+          if (--left) {
+            summary.textContent = (checks.length - left) + " von " + checks.length + " abgeschlossen …";
+            return;
+          }
+          repeat.disabled = false;
+          summary.textContent = problems ? (problems === 1 ? "Eine wichtige Funktion ist eingeschränkt" : problems + " wichtige Funktionen sind eingeschränkt") :
+            notes ? notes + (notes === 1 ? " Hinweis" : " Hinweise") + " zu " + checks.length + " Prüfungen" :
+            checks.length + " Prüfungen ohne Auffälligkeiten";
+        }
+        session.push(() => finish(null));
+        Promise.resolve().then(() => !ended && test.probe(release))
+          .then(finish, () => finish(fallback("Fehlgeschlagen")));
+      }
+    }
+    trigger.addEventListener("click", () => {
+      if (dialog.hasAttribute("open")) return;
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else {
+        dialog.setAttribute("open", "");
+        dialog.classList.add("check-fallback");
+      }
+      run();
+      done.focus({ preventScroll: true });
+    });
+    repeat.addEventListener("click", () => { done.focus({ preventScroll: true }); run(); });
+    function closeTest() {
+      stop();
+      if (typeof dialog.close === "function") dialog.close();
+      else dialog.removeAttribute("open");
+      trigger.focus({ preventScroll: true });
+    }
+    done.addEventListener("click", closeTest);
+    dialog.addEventListener("close", () => { if (!dialog.hasAttribute("open")) stop(); });
+    dialog.addEventListener("cancel", e => { e.preventDefault(); closeTest(); });
+    dialog.addEventListener("keydown", e => {
+      e.stopPropagation();
+      if (e.key === "Escape") { e.preventDefault(); closeTest(); }
+    });
+    window.addEventListener("pagehide", () => { if (dialog.hasAttribute("open")) closeTest(); });
+    trigger.hidden = false;
+  })();
+  </script>
 </body>
 </html>
