@@ -479,7 +479,50 @@
       #webMcpHelp .wm-content { flex-shrink: 0; }
     }
     @media print { .topbar .wm-open, #webMcpHelp, #webMcpHelp::backdrop { display: none !important; } }
-  </style>
+
+    .pending-edit {display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:fixed;inset:auto 12px max(12px,env(safe-area-inset-bottom)) 12px;margin:auto;padding:12px 16px;max-width:660px;max-height:42vh;overflow:auto;z-index:5000;background:#202632;color:white;box-shadow:0 6px 26px #16213432;border-radius:14px;font:500 15px/1.45 system-ui;text-align:left;overflow-wrap:anywhere}
+    .pending-edit span {flex:1 1 270px;color:white}
+    .pending-edit button {color:#121926;background:white;min-height:44px;border:1px solid #fff9;border-radius:9px;padding:8px 11px;font:600 14px/1.35 system-ui;cursor:pointer;white-space:normal}
+    .pending-edit button:focus-visible {outline:3px solid #83caff;outline-offset:2px}
+    @media print{.pending-edit{display:none!important}}
+</style>
+<style>
+/* Quellen und Lizenztexte bleiben auch in der heruntergeladenen Datei erreichbar. */
+#sourceOpen{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 6px;border:0;border-radius:8px;background:transparent;color:inherit;line-height:1.35;font:inherit;font-weight:600;cursor:pointer;white-space:normal;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+#sourceOpen:hover{text-decoration-thickness:2px}
+#sourceOpen:focus-visible,#sourceInfo :is(summary,a,button,[tabindex]):focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.sourceFoot{box-sizing:border-box;flex:none;display:flex;justify-content:center;max-width:100%;margin-inline:auto;padding:0 12px max(8px,env(safe-area-inset-bottom));font-size:13px;color:inherit}
+#sourceInfo{--src-paper:#fff;--src-ink:#202326;--src-soft:#f3f5f7;--src-minor:#505860;--src-line:#d8dfe3;--src-link:#0059a8;box-sizing:border-box;position:fixed;inset:0;width:min(42rem,calc(100vw - 24px));height:auto;max-height:min(86vh,56rem);max-height:min(88dvh,56rem);margin:auto;padding:0;overflow:hidden;border:1px solid var(--src-line);border-radius:20px;box-shadow:0 20px 72px #0003;background:var(--src-paper);color:var(--src-ink);text-align:left;text-shadow:none;letter-spacing:normal;font:400 1rem/1.53 system-ui,sans-serif;isolation:isolate}
+#sourceInfo:not([open]){display:none}
+#sourceInfo[open]{display:flex;flex-direction:column;gap:0}
+#sourceInfo::backdrop{background:rgb(10 16 24 / .45)}
+#sourceInfo *{box-sizing:border-box}
+#sourceInfo .src-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;padding:12px 20px;border-bottom:1px solid var(--src-line)}
+#sourceInfo h2{margin:0;color:inherit;font:700 1.21rem/1.22 system-ui,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere}
+#sourceInfo #sourceClose{display:inline-flex;align-items:center;justify-content:center;flex:none;border:0;border-radius:12px;margin:0;padding:0;min-height:44px;min-width:44px;width:44px;height:44px;color:var(--src-ink);background:var(--src-soft);cursor:pointer;box-shadow:none}
+#sourceInfo #sourceClose:hover{color:var(--src-link)}
+#sourceInfo .src-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 22px 18px;overflow-wrap:anywhere;scroll-padding:14px}
+#sourceInfo .src-scroll:focus-visible{outline-offset:-4px}
+#sourceInfo h3{margin:20px 0 6px;font:650 1.04rem/1.35 system-ui,sans-serif;color:inherit;text-transform:none;letter-spacing:normal}
+#sourceInfo p{margin:7px 0;color:var(--src-minor);font:inherit;font-size:.93rem}
+#sourceInfo a{display:inline;color:var(--src-link);font-weight:550;text-decoration:underline;text-underline-offset:3px}
+#sourceInfo details{border:0;border-radius:0;border-bottom:1px solid var(--src-line);padding:0;margin:0;background:transparent;color:inherit;box-shadow:none}
+#sourceInfo summary{display:list-item;padding:12px 0;min-height:44px;white-space:normal;overflow-wrap:anywhere;color:inherit;font:600 .94rem/1.45 system-ui,sans-serif;cursor:pointer}
+#sourceInfo summary::marker{color:var(--src-link)}
+#sourceInfo pre{display:block;max-height:min(40vh,24rem);max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;border:0;border-radius:10px;font:400 .84rem/1.56 ui-monospace,monospace;text-align:left;background:var(--src-soft);color:var(--src-ink);margin:2px 0 14px;padding:12px;tab-size:2}
+#sourceInfo .src-note{font-size:.84rem;margin-top:18px}
+@media (max-width:480px),(max-height:460px){
+ #sourceInfo .src-top{padding:7px 12px 7px 15px}
+ #sourceInfo .src-scroll{padding:0 15px 16px}
+ #sourceInfo h2{font-size:1.06rem}
+}
+@media (prefers-color-scheme:dark){
+ #sourceInfo{--src-paper:#191c20;--src-ink:#f6f7fa;--src-soft:#282d32;--src-minor:#c5cbd0;--src-line:#45494f;--src-link:#89c6ff;color-scheme:dark}
+}
+@media print{#sourceInfo,#sourceInfo::backdrop,#sourceOpen,.sourceFoot{display:none!important}}
+footer.legal{align-items:center;flex-wrap:wrap}
+footer.legal #sourceOpen{color:var(--ink)}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -637,6 +680,7 @@
       <button type="button" class="btn-sm no-print" onclick="window.print()">Drucken / PDF</button>
       <button type="button" class="btn-sm" id="btnPrivacy">Datenschutz &amp; Lizenz (MIT)</button>
     </div>
+    <button type="button" id="sourceOpen" aria-haspopup="dialog" aria-controls="sourceInfo">Quellen &amp; Lizenzen</button>
   </footer>
 
   <!-- EVENT MODAL -->
@@ -863,6 +907,130 @@
 
     // IndexedDB + fallback
     const DB_NAME = "terminplaner-db";
+    // Save just the current, accepted change while IndexedDB is still pending.
+    // Each tab owns a separate slot. Never replace a different or newer committed version.
+    const pendingEdit=(()=>{
+      const prefix="calendar-booking-planner:pending:v1:",slot=prefix+(globalThis.crypto?.getRandomValues
+        ?crypto.getRandomValues(new Uint32Array(4)).join("-"):Date.now()+"-"+Math.random());
+      const lock=name=>"edit/"+name;
+      const encode=v=>JSON.stringify(v??null);
+      let base=null,epoch=0,live,unlock,warning;
+      const remove=(key,raw)=>{
+        try{if(localStorage.getItem(key)===raw)localStorage.removeItem(key)}catch{}
+      };
+      function notice(text,key,raw){
+        const el=document.createElement("section");
+        el.className="pending-edit";el.setAttribute("role","status");
+        const label=document.createElement("span");label.textContent=text;el.append(label);
+        function button(title,action){
+          const b=document.createElement("button");
+          b.type="button";b.textContent=title;b.onclick=action;el.append(b);
+        }
+        if(key){
+          const row=JSON.parse(raw);
+          button("Zwischenstand als JSON sichern",()=>{
+            const a=document.createElement("a");
+            a.href=URL.createObjectURL(new Blob([JSON.stringify(row.value,null,2)],{type:"application/json"}));
+            a.download="calendar-booking-planner-zwischenstand-"+row.time+".json";
+            a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+          });
+          button("Zwischenstand verwerfen",()=>{
+            if(!confirm("Nur diese Zwischenkopie löschen? Der aktuelle Datenbestand bleibt unverändert."))return;
+            remove(key,raw);el.remove();
+          });
+        }
+        button("Hinweis schließen",()=>el.remove());
+        document.body.prepend(el);return el;
+      }
+      function hold(){
+        if(!navigator.locks?.request||unlock)return;
+        let release;
+        const held=new Promise(res=>release=res);
+        unlock=release;
+        navigator.locks.request(lock(slot),()=>held).catch(()=>{});
+      }
+      function stage(value){
+        const id=++epoch;
+        hold();
+        try{
+          const raw=JSON.stringify({time:Date.now(),base,value});
+          localStorage.setItem(slot,raw);live=raw;
+          warning?.remove();warning=null;
+        }catch{
+          // A full/disabled mirror must never resurrect the previous edit.
+          if(live)remove(slot,live);
+          live=null;unlock?.();unlock=null;
+          warning??=notice("Keine Zwischenkopie möglich. Bitte warte auf die Speicherbestätigung und sichere deine Arbeit als Datei.");
+        }
+        return id;
+      }
+      function finish(id,value){
+        if(value!==undefined)base=JSON.parse(encode(value));
+        if(id===epoch){
+          if(live)remove(slot,live);
+          live=null;unlock?.();unlock=null;
+        }else if(live&&value!==undefined){
+          // An earlier transaction completed while new input was already waiting.
+          try{
+            const row=JSON.parse(live);row.base=base;
+            const raw=JSON.stringify(row);
+            localStorage.setItem(slot,raw);live=raw;
+          }catch{}
+        }
+      }
+      async function apply(data,prior){
+        if(!(validWorkspace(data)))throw Error("Ungültige Kopie");
+        const db=await openDB();
+        if(!db)throw Error("Kein lokaler Speicher");
+        try{
+          await new Promise((ok,no)=>{
+            const tx=db.transaction("kv","readwrite"),store=tx.objectStore("kv");
+            let accepted=false;
+            const get=store.get("workspace");
+            get.onsuccess=()=>{
+              if(encode(get.result)!==encode(prior))return;
+              store.put(data,"workspace");
+              accepted=true;
+            };
+            tx.onabort=()=>no(tx.error);
+            tx.oncomplete=()=>accepted?ok():no(Error("Neuerer Stand"));
+          });
+
+        }finally{db.close()}
+      }
+      async function load(value){
+        let keys=[];
+        try{keys=Object.keys(localStorage).filter(k=>k!==slot&&k.startsWith(prefix))}catch{}
+        for(const key of keys){
+          const recover=async()=>{
+            let row,raw;
+            try{
+              raw=localStorage.getItem(key);
+              if(!raw)return;
+              row=JSON.parse(raw);
+              if(!row||!Number.isFinite(row.time)||!row.value||!Object.hasOwn(row,"base"))throw Error();
+            }catch{return}
+            if(encode(value)===encode(row.value)){remove(key,raw);return}
+            try{
+              if(encode(value)!==encode(row.base)||localStorage.getItem(key)!==raw)throw Error();
+              await apply(row.value,value);
+              value=row.value;
+              remove(key,raw);
+              notice("Letzte Änderung nach einer Unterbrechung wiederhergestellt.");
+            }catch{
+              notice("Eine unterbrochene Änderung vom "+new Date(row.time).toLocaleString("de-DE")+" liegt separat vor. Der aktuelle Stand bleibt erhalten.",key,raw);
+            }
+          };
+          try{
+            if(navigator.locks?.request)await navigator.locks.request(lock(key),{ifAvailable:true},held=>held?recover():null);
+            else if(Date.now()-JSON.parse(localStorage.getItem(key))?.time>30000)await recover();
+            else notice("Es gibt eine frische Zwischenkopie. Prüfe, ob noch ein anderer Tab speichert. Nach einem Absturz öffne diese Seite in 30 Sekunden erneut.");
+          }catch{}
+        }
+        base=JSON.parse(encode(value));return value;
+      }
+      return {stage,finish,load,number:()=>epoch,latest:id=>id===epoch};
+    })();
     function openDB() {
       return new Promise((res, rej) => {
         if (!("indexedDB" in window)) return rej(new Error("no-idb"));
@@ -1216,9 +1384,13 @@
 
     async function persist(broadcast = true,writeEvents=false) {
       if(!participant){
-        if(!await dbSet("workspace",{events:state.events,poll:state.poll,deletedEvents:state.deletedEvents,otherPolls:state.otherPolls},!writeEvents))return false;
+        const data={events:state.events,poll:state.poll,deletedEvents:state.deletedEvents,otherPolls:state.otherPolls};
+        const ticket=pendingEdit.stage(data);
+        document.getElementById("saveStatus").textContent="Speichere …";
+        if(!await dbSet("workspace",data,!writeEvents))return false;
+        pendingEdit.finish(ticket,data);
         announceFile();
-        document.getElementById("saveStatus").textContent="Lokal gespeichert"
+        if(pendingEdit.latest(ticket))document.getElementById("saveStatus").textContent="Lokal gespeichert"
       }
       if(broadcast){
         const msg=packet();
@@ -1826,6 +1998,9 @@
     // Prüfen und Schreiben erfolgen im selben exklusiven IndexedDB-Vorgang.
     async function eventTransaction(change){
       if(participant)throw Error("Nur in der Kalenderansicht verfügbar.");
+      const draft=structuredClone({events:state.events,poll:state.poll,deletedEvents:state.deletedEvents,otherPolls:state.otherPolls});
+      const ticket=!change(draft)?pendingEdit.stage(draft):null;
+      document.getElementById("saveStatus").textContent="Speichere …";
       const key=DB_NAME+":workspace:recovery";
       const pending=localStorage.getItem(key);
       const db=await openDB();
@@ -1834,6 +2009,8 @@
           const tx=db.transaction("kv","readwrite"),store=tx.objectStore("kv");
           let result,workspace;
           tx.oncomplete=()=>{
+            if(ticket)pendingEdit.finish(ticket,!result?workspace:undefined);
+            if(result)document.getElementById("saveStatus").textContent="Änderung offen";
             if(!result){
               if(pending&&localStorage.getItem(key)===pending)localStorage.removeItem(key);
               Object.assign(state,workspace);writeResult(true);
@@ -2368,7 +2545,7 @@
     }
     async function init() {
       const hash = location.hash || "";
-      const saved = participant?null:await dbGet("workspace");
+      const saved = participant?null:await pendingEdit.load(await dbGet("workspace"));
       const base = (saved && Array.isArray(saved.events)) ? saved : makeSampleData();
       state.events = participant?[]:base.events;state.deletedEvents=participant?[]:base.deletedEvents||[];state.otherPolls=participant?[]:base.otherPolls||[];
       state.poll = participant?{id:"",title:"Ungültige Einladung",slots:[],votes:[]}:base.poll || makeSampleData().poll;
@@ -2833,5 +3010,67 @@
     trigger.hidden = false;
   })();
   </script>
+<dialog id="sourceInfo" aria-labelledby="sourceTitle">
+  <div class="src-top"><h2 id="sourceTitle">Quellen &amp; Lizenzen</h2>
+    <button id="sourceClose" type="button" aria-label="Quellen und Lizenzen schließen" autofocus><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><path d="M6 6 18 18M6 18 18 6"/></svg></button>
+  </div>
+  <div class="src-scroll" role="region" aria-label="Quellenverzeichnis" tabindex="0">
+    <p>TerminPlaner · MIT-Lizenz für den eigenen Anwendungscode.<br>Copyright (c) 2026 Mark Zimmermann / HTML-Only Business Apps Suite</p>
+    <h3>Lizenztexte</h3>
+    <details data-src="sourceMIT"><summary>Anwendung · MIT</summary><pre tabindex="0" role="region" aria-label="Anwendung · MIT" lang="en"></pre></details>
+    <h3>Zeichen und Referenzen</h3>
+    <p>Das <a href="https://brand.github.com/foundations/logo" target="_blank" rel="noopener noreferrer">GitHub-Zeichen</a> führt zum Projekt. GitHub und das Logo sind Marken von GitHub, Inc.</p>
+    <p><a href="https://github.com/GodModeAI2025/calendar-booking-planner/blob/main/docs/QUELLEN.md" target="_blank" rel="noopener noreferrer">Alle Quellen im Projekt</a> · Grundlagen, Schnittstellen und Prüfwerkzeuge</p>
+    <p class="src-note">Die Lizenztexte kannst du offline lesen. Externe Links öffnen einen neuen Tab.</p>
+  </div>
+</dialog>
+<script type="text/plain" id="sourceMIT">
+MIT License
+
+Copyright (c) 2026 Mark Zimmermann / HTML-Only Business Apps Suite
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</script>
+<script>
+(() => {
+  const box=document.getElementById('sourceInfo'), open=document.getElementById('sourceOpen');
+  const panel=box.querySelector('.src-scroll');
+  open.addEventListener('click',()=>{
+    box.showModal();
+    panel.scrollTop=0;
+  });
+  document.getElementById('sourceClose').addEventListener('click',()=>box.close());
+  box.addEventListener('keydown',e=>e.stopPropagation());
+  box.addEventListener('close',()=>{
+    for(const part of box.querySelectorAll('details'))part.open=false;
+    if(open.isConnected&&open.getClientRects().length)open.focus({preventScroll:true});
+  });
+  for (const part of box.querySelectorAll('details[data-src]')) {
+    const pre=part.querySelector('pre');
+    part.addEventListener('toggle',async()=>{
+      if(!part.open||pre.dataset.ready)return;
+      const text=document.getElementById(part.dataset.src).textContent.trim();
+      pre.dataset.ready='true';
+      pre.textContent=text;
+    });
+  }
+})();
+</script>
 </body>
 </html>
